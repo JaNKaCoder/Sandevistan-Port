@@ -1,9 +1,11 @@
 package com.smi7i.sandevistan.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.smi7i.sandevistan.ModBlocks;
 import com.smi7i.sandevistan.Sandevistan;
 import com.smi7i.sandevistan.mech.MechManager;
 import com.smi7i.sandevistan.mob.ModEntities;
+import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -36,6 +38,7 @@ final class ClientRenderers {
         EntityRendererRegistry.register(ModEntities.ARASAKA_BOLT, NoopRenderer::new);
         EntityRendererRegistry.register(MechManager.MECH_SUIT, com.smi7i.sandevistan.client.mech.MechSuitRenderer::new);
         EntityRendererRegistry.register(com.smi7i.sandevistan.PlsServer.PLS_ROCKET, NoopRenderer::new);
+        BlockEntityRendererRegistry.register(ModBlocks.ARASAKA_CASE_BE, ArasakaCaseRenderer::new);
     }
 
     private static <T extends Mob> void registerHumanoid(EntityType<? extends T> type, String texturePath, float shadow) {

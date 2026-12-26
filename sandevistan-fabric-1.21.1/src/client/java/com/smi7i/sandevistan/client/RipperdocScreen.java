@@ -60,6 +60,13 @@ public class RipperdocScreen extends Screen {
       return false;
    }
 
+   @Override
+   public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+      // The screen draws its own dim layer and is rendered before super.render; 1.21.1's default
+      // Screen.renderBackground runs the menu-blur post effect immediately and would blur the
+      // whole Ripperdoc interface along with the world.
+   }
+
    private List<RipperdocScreen.Entry> collectImplants(Player player) {
       List<RipperdocScreen.Entry> list = new ArrayList<>();
       if (player == null) {
