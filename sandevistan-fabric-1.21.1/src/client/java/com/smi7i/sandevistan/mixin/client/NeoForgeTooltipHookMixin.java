@@ -28,7 +28,7 @@ public abstract class NeoForgeTooltipHookMixin {
       require = 0
    )
    private static void sandevistan$captureTooltipStack(
-      ItemStack stack, List<?> lines, int mouseX, int mouseY, int screenWidth, int screenHeight, Font font,
+      ItemStack stack, List<?> lines, int mouseX, int mouseY, int screenWidth, Font font,
       CallbackInfoReturnable<List<?>> cir
    ) {
       CyberwareTooltipCard.captureExternalTooltipStack(stack);
@@ -40,7 +40,7 @@ public abstract class NeoForgeTooltipHookMixin {
       require = 0
    )
    private static void sandevistan$captureTooltipStackWithComponent(
-      ItemStack stack, List<?> lines, Optional<?> tooltipComponent, int mouseX, int mouseY, int screenWidth, int screenHeight, Font font,
+      ItemStack stack, List<?> lines, Optional<?> tooltipComponent, int mouseX, int mouseY, int screenWidth, Font font,
       CallbackInfoReturnable<List<?>> cir
    ) {
       CyberwareTooltipCard.captureExternalTooltipStack(stack);
@@ -52,7 +52,7 @@ public abstract class NeoForgeTooltipHookMixin {
       require = 0
    )
    private static void sandevistan$captureTooltipStackFromElements(
-      ItemStack stack, List<?> elements, int mouseX, int mouseY, int screenWidth, int screenHeight, Font font,
+      ItemStack stack, List<?> elements, int mouseX, int mouseY, int screenWidth, Font font,
       CallbackInfoReturnable<List<?>> cir
    ) {
       CyberwareTooltipCard.captureExternalTooltipStack(stack);
