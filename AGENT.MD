@@ -13,16 +13,16 @@ Maintain and improve a working Minecraft 1.21.1 / Java 21 port of the original C
 | `README.MD` | User-facing overview, features, key binds, install/build instructions, credits |
 | `CLAUDE.MD` | Project-specific rules and architecture constraints for AI coding assistants |
 | `AGENT.MD` | This playbook |
-| `sandevistan-fabric-1.21.1/` | Gradle project and nested git repository |
+| `sandevistan-fabric-1.21.1/` | Gradle project (source, resources, docs, tools) |
 | `sandevistan-fabric-1.21.1/src/main/` | Common/server code, registries, payloads, resources, 14 server mixins |
 | `sandevistan-fabric-1.21.1/src/client/` | Client UI, HUD, rendering, input, 24 client mixins |
 | `sandevistan-fabric-1.21.1/deferred-client/` | Archived 26.2 client sources awaiting native rewrite — do not compile/delete |
 | `sandevistan-fabric-1.21.1/docs/ui-port/` | UI screenshots referenced by the README |
 | `sandevistan-fabric-1.21.1/tools/` | Resource conversion and validation helpers |
-| `_decompiled-1.0.0/` | Decompiled original mod — read-only reference |
-| `sandevistan-1.21.1-1.0.0.jar` | Built release jar |
+| `_decompiled-1.0.0/` | Decompiled original mod — read-only local reference, **not committed** |
+| `sandevistan-1.21.1-1.0.0.jar` | Built release jar (local only, **not committed**) |
 
-Commits go in the **nested** git repository `sandevistan-fabric-1.21.1`, not in the parent `F:\WORKSPACE` repo.
+Commits go in the project git repository at `F:\WORKSPACE\Sandeviston` (remote `origin` = `https://github.com/JaNKaCoder/Sandevistan-Port`, branch `main`), not in the parent `F:\WORKSPACE` repo. Never commit the built jar or `_decompiled-1.0.0/`; `.gitignore` excludes them.
 
 ## Environment
 
@@ -68,7 +68,7 @@ Build output: `build/libs/sandevistan-1.0.0.jar`.
 4. **Check platform rules** (below).
 5. **Build and verify.** Run `gradlew build`, fix warnings/errors, run `tools/check_res.py` when resources changed.
 6. **Test when gameplay/rendering changes** — use dev client/server or the user's live profile; clean test artifacts afterward.
-7. **Commit in the nested repo** with a clear one-line summary; report commit hash, jar SHA256 and any user-facing key/behavior changes.
+7. **Commit in the project repo** (`F:\WORKSPACE\Sandeviston`) with a clear one-line summary; report commit hash, jar SHA256 and any user-facing key/behavior changes.
 
 ## Non-negotiable constraints
 

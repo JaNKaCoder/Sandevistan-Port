@@ -7,9 +7,9 @@ Project memory and working rules for Claude Code / AI coding agents in this repo
 - **Mod:** PNG'sCyberPunk — Sandevistan, a Cyberpunk 2077 / Edgerunners cyberware mod.
 - **Original authors:** `smi7i`, `Pngeshni` (original Minecraft 26.2 / Java 25 mod). **License:** CC0-1.0. Always preserve credit and `src/main/resources/LICENSE_sandevistan`.
 - **This repository:** a port to **Minecraft 1.21.1 / Java 21 / Fabric**, also run through **NeoForge 21.1.x + Sinytra Connector + Forgified Fabric API**.
-- **Canonical project root:** `F:\WORKSPACE\Sandeviston`.
-- **Actual mod Gradle project:** `F:\WORKSPACE\Sandeviston\sandevistan-fabric-1.21.1` — this is the nested git repo where commits belong.
-- `_decompiled-1.0.0/` is the decompiled original 26.2 mod. Read-only reference; do not edit.
+- **Canonical project root / git repo:** `F:\WORKSPACE\Sandeviston` (remote `origin`: `https://github.com/JaNKaCoder/Sandevistan-Port`, branch `main`). Commits belong here.
+- **Mod Gradle project:** `F:\WORKSPACE\Sandeviston\sandevistan-fabric-1.21.1` (inside the repo root; run Gradle from there).
+- `_decompiled-1.0.0/` is the decompiled original 26.2 mod. Read-only reference; do not edit. It and `sandevistan-1.21.1-1.0.0.jar` are local-only and excluded from the repository via `.gitignore` — never commit them.
 - `sandevistan-fabric-1.21.1/deferred-client/` is archived original client source awaiting a native rewrite. Do not delete or treat as compiled code.
 - Root `F:\WORKSPACE` is a separate, unrelated git repo. Do not commit/clean anything outside `Sandeviston/`.
 
@@ -80,4 +80,4 @@ Always delete the Connector cache entry after replacing the jar. Report the new 
 - No debug probes, temporary test commands, log files, build outputs, `run/` artifacts, or plan files in the repository root.
 - Do not add generated/vendor artifacts. `deferred-client/` and `docs/ui-port/` are intentional tracked reference/documentation content.
 - Keep `README.MD`, `CLAUDE.MD` and `AGENT.MD` in the project root accurate when architecture or build steps change.
-- Commit only in the nested repo `sandevistan-fabric-1.21.1` with a concise message describing the fix/feature.
+- Commit from the repo root (`F:\WORKSPACE\Sandeviston`) with a concise message describing the fix/feature. Never commit the built jar or `_decompiled-1.0.0/`.

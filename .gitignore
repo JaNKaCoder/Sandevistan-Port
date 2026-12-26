@@ -1,0 +1,9 @@
+# Local-only artifacts (not published to the repository)
+/sandevistan-1.21.1-*.jar
+/_decompiled-1.0.0/
+
+# OS/IDE noise
+.DS_Store
+Thumbs.db
+.idea/
+*.iml

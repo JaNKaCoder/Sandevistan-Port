@@ -168,9 +168,10 @@ Sandeviston/
 ├── README.MD                         # This file
 ├── CLAUDE.MD                         # Instructions for Claude Code / AI agents
 ├── AGENT.MD                          # General agent playbook and guardrails
-├── sandevistan-1.21.1-1.0.0.jar      # Built release jar
-├── _decompiled-1.0.0/                # Decompiled original 26.2 mod (reference only)
-└── sandevistan-fabric-1.21.1/        # Fabric 1.21.1 port (Gradle project, nested git repo)
+├── LICENSE                           # Repository license
+├── sandevistan-1.21.1-1.0.0.jar      # Built release jar (local only, not committed)
+├── _decompiled-1.0.0/                # Decompiled original 26.2 mod (local reference only, not committed)
+└── sandevistan-fabric-1.21.1/        # Fabric 1.21.1 Gradle project
     ├── src/main/                     # Common/server code, registries, data & assets
     ├── src/client/                   # Client code, UI, HUD, rendering, client mixins
     ├── deferred-client/              # Archived 26.2 client sources awaiting native rewrite
@@ -179,6 +180,8 @@ Sandeviston/
     ├── build.gradle
     └── gradle.properties
 ```
+
+> The built jar and the decompiled original sources are kept out of the Git repository; build the jar from source or download it from the Releases page.
 
 ---
 
@@ -218,7 +221,7 @@ Sandeviston/
 | **Original target** | Minecraft 26.2 / Java 25 |
 | **License** | CC0-1.0 — see [`LICENSE_sandevistan`](sandevistan-fabric-1.21.1/src/main/resources/LICENSE_sandevistan) |
 
-Thank you to **smi7i** and **Pngeshni** for creating and releasing the original mod and its assets. This port exists only because of their work. The decompiled original sources are preserved in [`_decompiled-1.0.0/`](_decompiled-1.0.0/) for reference and attribution.
+Thank you to **smi7i** and **Pngeshni** for creating and releasing the original mod and its assets. This port exists only because of their work. The decompiled original sources are kept locally in `_decompiled-1.0.0/` for reference and attribution (not committed to this repository).
 
 ### Port & tooling
 
@@ -234,7 +237,7 @@ Thank you to **smi7i** and **Pngeshni** for creating and releasing the original 
 
 ## License
 
-The original mod and this port are released under **CC0 1.0 Universal** (public domain dedication). See [`LICENSE_sandevistan`](sandevistan-fabric-1.21.1/src/main/resources/LICENSE_sandevistan) for the full legal text.
+The original mod and its assets are released under **CC0 1.0 Universal** (public domain dedication) — see [`LICENSE_sandevistan`](sandevistan-fabric-1.21.1/src/main/resources/LICENSE_sandevistan). The port code in this repository is released under the **MIT License** — see [`LICENSE`](LICENSE).
 
 <div align="center">
 
