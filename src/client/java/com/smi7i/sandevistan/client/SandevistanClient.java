@@ -165,7 +165,6 @@ public class SandevistanClient implements ClientModInitializer {
     }
 
     private void tick(Minecraft mc) {
-        AfterimagePaletteProbe.tick(mc);
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null) {
             ClientSandevistanState.holdTicks = 0;
