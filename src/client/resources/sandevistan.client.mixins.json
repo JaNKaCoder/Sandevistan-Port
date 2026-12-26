@@ -1,0 +1,33 @@
+{
+  "required": true,
+  "package": "com.smi7i.sandevistan.mixin.client",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AbstractContainerScreenAccessor",
+    "AbstractContainerScreenCyberwareTooltipMixin",
+    "AfterimageNameTagMixin",
+    "BlockElementRotationMixin",
+    "CameraMechMixin",
+    "CreativeModeInventoryScreenMixin",
+    "GameRendererMechMixin",
+    "GuiGraphicsCyberwareTooltipMixin",
+    "GuiMechHudMixin",
+    "ItemInHandLayerMechMixin",
+    "ItemInHandRendererCyberwareMixin",
+    "KeyMappingConflictMixin",
+    "KeyboardInputMixin",
+    "KiroshiEntityGlowMixin",
+    "LivingEntityRendererCyberwareMixin",
+    "LivingEntityRendererGhostMixin",
+    "LocalPlayerMechMixin",
+    "MinecraftMechMixin",
+    "ModelBakeryExtraModelsMixin",
+    "MouseHandlerMechMixin",
+    "PlayerModelMechMixin",
+    "PlayerRendererMechMixin",
+    "SlotAccessor",
+    "SoundEngineMechMixin"
+  ],
+  "injectors": { "defaultRequire": 1 },
+  "overwrites": { "requireAnnotations": true }
+}

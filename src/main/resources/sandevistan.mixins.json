@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "package": "com.smi7i.sandevistan.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AnvilMenuPerkMixin",
+    "AvatarMechDimensionsMixin",
+    "EnchantmentMenuPerkMixin",
+    "ItemStackPerkMixin",
+    "LivingEntityDamageMixin",
+    "LivingEntityPerkMixin",
+    "LivingEntityPushMixin",
+    "PlayerAdvancementsMixin",
+    "PlayerMantisAttackMixin",
+    "PlayerPerkMixin",
+    "ProjectilePerkMixin",
+    "RandomizableContainerRepMixin",
+    "ServerLevelExplosionPerkMixin",
+    "TickRateManagerMixin"
+  ],
+  "injectors": { "defaultRequire": 1 },
+  "overwrites": { "requireAnnotations": true }
+}

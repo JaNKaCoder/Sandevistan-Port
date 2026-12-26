@@ -1,0 +1,138 @@
+package com.smi7i.sandevistan.mixin.client;
+
+import com.smi7i.sandevistan.ModAttachments;
+import com.smi7i.sandevistan.client.SandevistanAfterimages;
+import com.smi7i.sandevistan.client.mech.MechCutscene;
+import com.smi7i.sandevistan.client.mech.MechPoses;
+import com.smi7i.sandevistan.client.mech.MechShowdownClient;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * 1.21.1 port of the original {@code PlayerModelMechMixin}: hides the pilot's arms and legs while
+ * the worn exoskeleton is active (the reference art shows only the torso/head inside the chest),
+ * plus the glide, showdown-jitter, death-slump and boarding knock-out poses.
+ */
+@Mixin(PlayerModel.class)
+public abstract class PlayerModelMechMixin {
+    @Inject(method = "setupAnim", at = @At("HEAD"))
+    private void sandevistan$resetAndFreezeSwim(LivingEntity entity, float limbSwing, float limbSwingAmount,
+                                                float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci) {
+        PlayerModel<?> self = (PlayerModel<?>)(Object)this;
+        // HumanoidModel.setupAnim never resets head.zRot; the shared renderer model kept a tilt
+        // from previous Showdown/death frames forever. Reset it every frame.
+        self.head.zRot = 0.0F;
+        if (entity instanceof Player player && ModAttachments.hasMech(player)) {
+            // No swim pose/animation while piloting the mech; keeps the body and suit upright in water.
+            self.swimAmount = 0.0F;
+        }
+    }
+
+    @Inject(method = "setupAnim", at = @At("TAIL"))
+    private void sandevistan$mechPilot(LivingEntity entity, float limbSwing, float limbSwingAmount,
+                                       float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci) {
+        if (!(entity instanceof Player player)) {
+            return;
+        }
+        PlayerModel<?> self = (PlayerModel<?>)(Object)this;
+        SandevistanAfterimages.GhostPlayer ghost = player instanceof SandevistanAfterimages.GhostPlayer g ? g : null;
+        boolean inMech;
+        float climb;
+        if (ghost != null) {
+            inMech = ghost.mechGhost != null;
+            climb = ghost.mechGhost != null ? ghost.mechGhost.climb() : 1.0F;
+        } else {
+            inMech = ModAttachments.hasMech(player);
+            climb = 1.0F;
+            if (inMech) {
+                long equipStart = player.getAttachedOrElse(ModAttachments.MECH_EQUIP_START, 0L);
+                if (equipStart > 0L) {
+                    float t = ((float)(player.level().getGameTime() - equipStart)
+                            + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true)) / 20.0F;
+                    if (t >= 0.0F && t < 2.5F) {
+                        climb = MechPoses.climb(t);
+                    }
+                }
+            }
+        }
+        if (inMech) {
+            boolean hide = climb > 0.92F;
+            self.leftArm.visible = !hide;
+            self.rightArm.visible = !hide;
+            self.leftLeg.visible = !hide;
+            self.rightLeg.visible = !hide;
+            self.leftSleeve.visible = !hide;
+            self.rightSleeve.visible = !hide;
+            self.leftPants.visible = !hide;
+            self.rightPants.visible = !hide;
+            if (ghost != null && ghost.firstPersonBody) {
+                self.head.visible = false;
+                self.hat.visible = false;
+            }
+
+            if (ghost == null) {
+                if (MechShowdownClient.running(player)) {
+                    self.head.xRot -= 0.28F;
+                }
+                if (player != Minecraft.getInstance().player) {
+                    float sa = MechShowdownClient.age(player, 0.0F);
+                    if (sa >= 0.0F && sa < 300.0F) {
+                        self.head.xRot = self.head.xRot + (0.18F * Mth.sin(ageInTicks * 9.1F) + 0.1F * Mth.sin(ageInTicks * 23.7F));
+                        self.head.yRot = self.head.yRot + (0.22F * Mth.sin(ageInTicks * 7.3F + 1.0F) + 0.12F * Mth.sin(ageInTicks * 19.1F));
+                        self.head.zRot = self.head.zRot + 0.12F * Mth.sin(ageInTicks * 11.3F + 2.0F);
+                    }
+                }
+                float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+                float death = MechShowdownClient.deathTime(player, partial);
+                if (death >= 0.0F) {
+                    float t = death;
+                    float jerk = (float)Math.exp(-Math.pow((t - 0.28) / 0.14, 2.0));
+                    float shake = t < 1.3F ? 0.08F * Mth.sin(t * 41.0F) : 0.0F;
+                    float slump = smooth((t - 2.4F) / 1.8F);
+                    self.head.xRot = Mth.lerp(slump, self.head.xRot - 0.55F * jerk + shake, 0.95F);
+                    self.head.yRot = Mth.lerp(slump, self.head.yRot, 0.25F);
+                    self.head.zRot = Mth.lerp(smooth((t - 3.3F) / 1.5F), self.head.zRot, 0.3F);
+                    self.body.xRot = Mth.lerp(slump, self.body.xRot, 0.25F);
+                }
+            }
+        }
+        // Boarding grab animation runs while the player is still outside the suit (MECH is not set
+        // yet), exactly like the original BOARD_TIME state data applied unconditionally after the
+        // in-mech pose block.
+        if (ghost == null && !inMech) {
+            long boardStart = player.getAttachedOrElse(ModAttachments.MECH_BOARD_START, 0L);
+            if (boardStart > 0L) {
+                float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+                float board = (float)(player.level().getGameTime() - boardStart) + partial;
+                MechCutscene.knockPose(self, board);
+            }
+        }
+        // Showdown stage figures are seated on the lunar ground (original STAGE_SIT data key).
+        if (MechShowdownClient.stageSittingActive()) {
+            self.rightArm.xRot = 0.12F;
+            self.rightArm.yRot = 0.0F;
+            self.rightArm.zRot = 0.2F;
+            self.leftArm.xRot = 0.12F;
+            self.leftArm.yRot = 0.0F;
+            self.leftArm.zRot = -0.2F;
+            self.rightLeg.xRot = -1.07F;
+            self.rightLeg.yRot = 0.12F;
+            self.rightLeg.zRot = 0.0F;
+            self.leftLeg.xRot = -1.07F;
+            self.leftLeg.yRot = -0.12F;
+            self.leftLeg.zRot = 0.0F;
+        }
+    }
+
+    private static float smooth(float x) {
+        x = Math.max(0.0F, Math.min(1.0F, x));
+        return x * x * (3.0F - 2.0F * x);
+    }
+}

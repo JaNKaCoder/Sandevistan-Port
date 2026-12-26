@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "sandevistan",
+  "version": "${version}",
+  "name": "PNG'sCyberPunk",
+  "description": "A Cyberpunk 2077 & Edgerunners cyberware mod. Fabric 1.21.1 port.",
+  "authors": ["smi7i", "Pngeshni"],
+  "license": "CC0-1.0",
+  "icon": "assets/sandevistan/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.smi7i.sandevistan.Sandevistan", "com.smi7i.sandevistan.ImplantInit"],
+    "client": ["com.smi7i.sandevistan.client.SandevistanClient"]
+  },
+  "mixins": [
+    "sandevistan.mixins.json",
+    { "config": "sandevistan.client.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

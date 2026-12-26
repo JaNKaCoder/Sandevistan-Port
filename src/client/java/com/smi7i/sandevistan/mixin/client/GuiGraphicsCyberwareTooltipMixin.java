@@ -1,0 +1,36 @@
+package com.smi7i.sandevistan.mixin.client;
+
+import com.smi7i.sandevistan.ImplantSlot;
+import com.smi7i.sandevistan.client.CyberwareTooltipCard;
+import com.smi7i.sandevistan.client.CyberwareTooltipClient;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * 1.21.1 hook for the original GuiGraphicsExtractorMixin: replaces the vanilla item tooltip with
+ * the holographic cyberware card for every implant item.
+ */
+@Mixin(GuiGraphics.class)
+public abstract class GuiGraphicsCyberwareTooltipMixin {
+    @Inject(method = "renderTooltip(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;II)V",
+            at = @At("HEAD"), cancellable = true)
+    private void sandevistan$cyberwareCard(Font font, ItemStack stack, int mouseX, int mouseY, CallbackInfo ci) {
+        if (stack == null || stack.isEmpty() || !ImplantSlot.isAnyImplant(stack)) {
+            return;
+        }
+        GuiGraphicsExtractor extractor = new GuiGraphicsExtractor((GuiGraphics)(Object)this);
+        try {
+            CyberwareTooltipCard.render(extractor, font, stack.copy(),
+                    CyberwareTooltipClient.isEquippedReference(stack), mouseX, mouseY);
+        } finally {
+            extractor.closeFrame();
+        }
+        ci.cancel();
+    }
+}
