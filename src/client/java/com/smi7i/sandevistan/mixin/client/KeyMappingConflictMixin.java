@@ -12,9 +12,12 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 1.21.1 keeps only one KeyMapping per key in its internal MAP, so when two bindings share a
- * key (e.g. mod defaults X for both Mech magnet and PLS fire, or persisted user options), only
- * the last registered mapping received clicks. Dispatch click/set to every mapping bound to the key.
+ * 1.21.1 Fabric keeps only one KeyMapping per key in its internal MAP, so when two bindings share a
+ * key (e.g. mod defaults for Kiroshi scan and mech attack), only the last registered mapping
+ * received clicks. Dispatch click/set to every mapping bound to the key on Fabric.
+ *
+ * <p>On NeoForge the patched KeyMapping already dispatches through KeyMappingLookup with modifier
+ * and conflict-context support, so this mixin must stay out of the way there.</p>
  */
 @Mixin(KeyMapping.class)
 public abstract class KeyMappingConflictMixin {
@@ -26,13 +29,33 @@ public abstract class KeyMappingConflictMixin {
     private int clickCount;
 
     @Unique
+    private static int sandevistan$neoForgeState;
+
+    @Unique
+    private static boolean sandevistan$isNeoForge() {
+        if (sandevistan$neoForgeState == 0) {
+            // Check the patched KeyMapping class itself (always visible to this mixin) instead of
+            // loading a NeoForge class from the Fabric mod classloader.
+            boolean neoForge;
+            try {
+                KeyMapping.class.getDeclaredField("keyModifier");
+                neoForge = true;
+            } catch (Throwable ignored) {
+                neoForge = false;
+            }
+            sandevistan$neoForgeState = neoForge ? 2 : 1;
+        }
+        return sandevistan$neoForgeState == 2;
+    }
+
+    @Unique
     private void sandevistan$bumpClick() {
         this.clickCount++;
     }
 
     @Inject(method = "click", at = @At("HEAD"), cancellable = true)
     private static void sandevistan$clickAll(InputConstants.Key key, CallbackInfo ci) {
-        if (ALL == null || ALL.isEmpty()) {
+        if (sandevistan$isNeoForge() || ALL == null || ALL.isEmpty()) {
             return;
         }
         boolean matched = false;
@@ -49,7 +72,7 @@ public abstract class KeyMappingConflictMixin {
 
     @Inject(method = "set", at = @At("HEAD"), cancellable = true)
     private static void sandevistan$setAll(InputConstants.Key key, boolean pressed, CallbackInfo ci) {
-        if (ALL == null || ALL.isEmpty()) {
+        if (sandevistan$isNeoForge() || ALL == null || ALL.isEmpty()) {
             return;
         }
         boolean matched = false;

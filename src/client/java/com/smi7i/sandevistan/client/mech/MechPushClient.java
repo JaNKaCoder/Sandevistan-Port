@@ -42,7 +42,7 @@ public final class MechPushClient {
    }
 
    public static void init(String category) {
-      KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech_push", Type.KEYSYM, 92, category));
+      KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech_push", Type.KEYSYM, 88, category));
       ClientTickEvents.END_CLIENT_TICK.register(MechPushClient::tick);
       LevelRenderEvents.COLLECT_SUBMITS.register((CollectSubmits)context -> {
          if (hasAny()) {

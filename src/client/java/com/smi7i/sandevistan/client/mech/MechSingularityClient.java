@@ -71,7 +71,7 @@ public final class MechSingularityClient {
    }
 
    public static void init(String category) {
-      KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech_singularity", Type.KEYSYM, 268, category));
+      KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech_singularity", Type.KEYSYM, 85, category));
       ClientPlayNetworking.registerGlobalReceiver(SingularityFxPayload.TYPE, (p, context) -> {
          Minecraft mc = Minecraft.getInstance();
          if (mc.level != null) {

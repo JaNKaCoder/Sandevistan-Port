@@ -36,7 +36,7 @@ public final class LeeroyLigamentClient {
 
    public static void init(String category) {
       // G is owned by the mech vortex; keep the ligament dash on its own key.
-      DASH_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.leeroy_dash", Type.KEYSYM, 297, category));
+      DASH_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.leeroy_dash", Type.KEYSYM, 342, category));
       ClientTickEvents.END_CLIENT_TICK.register(LeeroyLigamentClient::tick);
       ClientPlayConnectionEvents.DISCONNECT.register((Disconnect)(handler, client) -> reset());
    }

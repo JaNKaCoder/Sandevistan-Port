@@ -236,14 +236,14 @@ public final class MechClient {
    }
 
    public static void init(String category) {
-      SUMMON = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech", Type.KEYSYM, 48, category));
-      INJECT = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech_inject", Type.KEYSYM, 45, category));
-      ATTACK = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech_attack", Type.KEYSYM, 298, category));
-      EJECT = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech_eject", Type.KEYSYM, 61, category));
-      SHOWDOWN = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech_showdown", Type.KEYSYM, 299, category));
-      VORTEX = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech_vortex", Type.KEYSYM, 269, category));
-      DASH = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech_dash", Type.KEYSYM, 261, category));
-      METEOR = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech_meteor", Type.KEYSYM, 260, category));
+      SUMMON = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech", Type.KEYSYM, 66, category));
+      INJECT = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech_inject", Type.KEYSYM, 72, category));
+      ATTACK = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech_attack", Type.KEYSYM, 82, category));
+      EJECT = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech_eject", Type.KEYSYM, 74, category));
+      SHOWDOWN = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech_showdown", Type.KEYSYM, 90, category));
+      VORTEX = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech_vortex", Type.KEYSYM, 71, category));
+      DASH = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech_dash", Type.KEYSYM, 81, category));
+      METEOR = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mech_meteor", Type.KEYSYM, 89, category));
       ClientTickEvents.START_CLIENT_TICK.register(MechClient::meteorTick);
       MechSingularityClient.init(category);
       SkyShatterClient.init();

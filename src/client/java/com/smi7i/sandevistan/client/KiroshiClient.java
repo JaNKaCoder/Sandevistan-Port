@@ -129,8 +129,8 @@ public final class KiroshiClient {
       // Original defaults (R/Z). 1.21.1's KeyMapping only maps one action per key, but the
       // KeyMappingConflictMixin dispatches key events to every mapping bound to the same key, and
       // tick() below ignores Kiroshi input while piloting the mech so R/Z stay mech controls there.
-      SCAN_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.kiroshi_scan", Type.KEYSYM, 298, category));
-      ZOOM_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.kiroshi_zoom", Type.KEYSYM, 299, category));
+      SCAN_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.kiroshi_scan", Type.KEYSYM, 82, category));
+      ZOOM_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.kiroshi_zoom", Type.KEYSYM, 90, category));
       KiroshiScanRenderer.init();
       HudElementRegistry.attachElementBefore(
          VanillaHudElements.CROSSHAIR, ResourceLocation.fromNamespaceAndPath("sandevistan", "kiroshi_visor"), KiroshiClient::renderVisorHud

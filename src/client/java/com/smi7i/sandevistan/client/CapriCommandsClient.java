@@ -32,7 +32,7 @@ public final class CapriCommandsClient {
       CapriConfig.load();
       // 1.21.1 keeps a single mapping per key, so optional Capri shortcuts must not share H/G with
       // the mech suit's injector and vortex. M and ; are unbound by the rest of the mod.
-      CHAT_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.capri_chat", Type.KEYSYM, 293, category));
+      CHAT_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.capri_chat", Type.KEYSYM, 77, category));
       RADIAL_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.capri_radial", Type.KEYSYM, 59, category));
       ClientTickEvents.END_CLIENT_TICK.register((EndTick)mc -> {
          if (mc.player != null) {

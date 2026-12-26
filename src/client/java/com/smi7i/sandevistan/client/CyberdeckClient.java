@@ -81,7 +81,7 @@ public final class CyberdeckClient {
 
    public static void init(String category) {
       SCANNER_MODE_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.scanner_mode", Type.KEYSYM, 280, category));
-      UPLOAD_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.quickhack_upload", Type.KEYSYM, 39, category));
+      UPLOAD_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.quickhack_upload", Type.KEYSYM, 70, category));
       CyberdeckFx.init();
       ClientPlayNetworking.registerGlobalReceiver(QuickhackFxPayload.TYPE, (payload, context) -> CyberdeckFx.spawn(payload));
       HudElementRegistry.attachElementBefore(
