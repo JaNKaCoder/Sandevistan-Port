@@ -1,5 +1,6 @@
 package com.smi7i.sandevistan.mixin.client;
 
+import com.smi7i.sandevistan.client.AbstractContainerScreenAccessor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;

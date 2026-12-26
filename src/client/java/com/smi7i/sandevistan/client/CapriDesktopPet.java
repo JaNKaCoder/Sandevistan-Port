@@ -2,7 +2,7 @@ package com.smi7i.sandevistan.client;
 
 import com.smi7i.sandevistan.CyberdeckServer;
 import com.smi7i.sandevistan.client.mech.MechShowdownClient;
-import com.smi7i.sandevistan.mixin.client.AbstractContainerScreenAccessor;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;

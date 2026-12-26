@@ -23,7 +23,7 @@ import com.smi7i.sandevistan.PlsServer;
 import com.smi7i.sandevistan.PlsVariant;
 import com.smi7i.sandevistan.SkinImplantServer;
 import com.smi7i.sandevistan.SkinImplantType;
-import com.smi7i.sandevistan.mixin.client.SlotAccessor;
+
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;

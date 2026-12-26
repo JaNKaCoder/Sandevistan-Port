@@ -1,5 +1,6 @@
 package com.smi7i.sandevistan.mixin.client;
 
+import com.smi7i.sandevistan.client.SlotAccessor;
 import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;

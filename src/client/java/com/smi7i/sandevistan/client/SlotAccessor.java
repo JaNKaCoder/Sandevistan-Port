@@ -1,4 +1,4 @@
-package com.smi7i.sandevistan.mixin.client;
+package com.smi7i.sandevistan.client;
 
 /** Duck interface implemented onto {@code Slot} by {@link SlotMixin}. */
 public interface SlotAccessor {
