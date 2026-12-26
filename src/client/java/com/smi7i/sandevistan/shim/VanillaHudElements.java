@@ -1,4 +1,4 @@
-package net.fabricmc.fabric.api.client.rendering.v1.hud;
+package com.smi7i.sandevistan.shim;
 
 import net.minecraft.resources.ResourceLocation;
 

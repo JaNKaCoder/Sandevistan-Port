@@ -4,12 +4,12 @@ import com.smi7i.sandevistan.CapriEmotion;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.smi7i.sandevistan.shim.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.GuiGraphics;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import com.smi7i.sandevistan.shim.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;

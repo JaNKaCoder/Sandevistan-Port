@@ -11,11 +11,11 @@ import java.util.List;
 import java.util.Random;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.Disconnect;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.CollectSubmits;
+import com.smi7i.sandevistan.shim.LevelRenderEvents;
+import com.smi7i.sandevistan.shim.LevelRenderEvents.CollectSubmits;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import com.smi7i.sandevistan.shim.SubmitNodeCollector;
+import com.smi7i.sandevistan.shim.CameraRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 

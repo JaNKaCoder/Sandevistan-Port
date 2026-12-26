@@ -1,4 +1,4 @@
-package net.minecraft.client.renderer.rendertype;
+package com.smi7i.sandevistan.shim;
 
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;

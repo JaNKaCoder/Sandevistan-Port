@@ -135,7 +135,7 @@ public final class HoloUi {
    }
 
    // Overloads used by the legacy HUD classes that still draw through the extraction-style adapter.
-   public static void begin(net.minecraft.client.gui.GuiGraphicsExtractor g, float px, float py, float tilt) {
+   public static void begin(com.smi7i.sandevistan.shim.GuiGraphicsExtractor g, float px, float py, float tilt) {
       if (tilt == 0.0F) {
          return;
       }
@@ -145,23 +145,23 @@ public final class HoloUi {
       g.pose().translate(-px, -py);
    }
 
-   public static void panel(net.minecraft.client.gui.GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int rgb, float alpha) {
+   public static void panel(com.smi7i.sandevistan.shim.GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int rgb, float alpha) {
       panel(g.delegate(), x0, y0, x1, y1, rgb, alpha);
    }
 
-   public static void glow(net.minecraft.client.gui.GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int rgb, float strength, int radius) {
+   public static void glow(com.smi7i.sandevistan.shim.GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int rgb, float strength, int radius) {
       glow(g.delegate(), x0, y0, x1, y1, rgb, strength, radius);
    }
 
-   public static void scanlines(net.minecraft.client.gui.GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int rgb, float alpha) {
+   public static void scanlines(com.smi7i.sandevistan.shim.GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int rgb, float alpha) {
       scanlines(g.delegate(), x0, y0, x1, y1, rgb, alpha);
    }
 
-   public static void text(net.minecraft.client.gui.GuiGraphicsExtractor g, Font font, String text, int x, int y, int rgb, float alpha) {
+   public static void text(com.smi7i.sandevistan.shim.GuiGraphicsExtractor g, Font font, String text, int x, int y, int rgb, float alpha) {
       text(g.delegate(), font, text, x, y, rgb, alpha);
    }
 
-   public static void centeredText(net.minecraft.client.gui.GuiGraphicsExtractor g, Font font, String text, int cx, int y, int rgb, float alpha) {
+   public static void centeredText(com.smi7i.sandevistan.shim.GuiGraphicsExtractor g, Font font, String text, int cx, int y, int rgb, float alpha) {
       centeredText(g.delegate(), font, text, cx, y, rgb, alpha);
    }
 

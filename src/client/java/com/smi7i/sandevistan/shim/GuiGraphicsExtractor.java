@@ -1,8 +1,10 @@
-package net.minecraft.client.gui;
+package com.smi7i.sandevistan.shim;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -78,7 +80,7 @@ public class GuiGraphicsExtractor {
 
     public void fill(Object pipeline, int x0, int y0, int x1, int y1, int color) {
         this.ensurePose();
-        if (pipeline == net.minecraft.client.renderer.RenderPipelines.GUI_TEXT_HIGHLIGHT) {
+        if (pipeline == com.smi7i.sandevistan.shim.RenderPipelines.GUI_TEXT_HIGHLIGHT) {
             // 26.2 GUI_TEXT_HIGHLIGHT is an additive pipeline; the vanilla GuiGraphics.fill path
             // would blend with SRC_ALPHA instead, washing out activation flashes and scan glows.
             this.additiveFill(x0, y0, x1, y1, color);

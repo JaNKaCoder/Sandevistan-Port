@@ -1,4 +1,4 @@
-package net.minecraft.client.renderer;
+package com.smi7i.sandevistan.shim;
 
 /**
  * Placeholder pipeline handles for legacy HUD calls. 1.21.1 GuiGraphics performs these draws

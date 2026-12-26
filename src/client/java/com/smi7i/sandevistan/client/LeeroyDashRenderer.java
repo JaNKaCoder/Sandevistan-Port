@@ -6,11 +6,11 @@ import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.CollectSubmits;
+import com.smi7i.sandevistan.shim.LevelRenderEvents;
+import com.smi7i.sandevistan.shim.LevelRenderEvents.CollectSubmits;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import com.smi7i.sandevistan.shim.SubmitNodeCollector;
+import com.smi7i.sandevistan.shim.CameraRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 

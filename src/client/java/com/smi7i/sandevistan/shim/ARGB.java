@@ -1,4 +1,4 @@
-package net.minecraft.util;
+package com.smi7i.sandevistan.shim;
 
 /**
  * Minimal 26.2 {@code ARGB} compatibility shim backed by plain int maths (1.21.1 only ships

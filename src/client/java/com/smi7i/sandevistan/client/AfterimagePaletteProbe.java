@@ -334,7 +334,7 @@ final class AfterimagePaletteProbe {
                    }
                 }
                 case "huddebug" -> {
-                   net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(
+                   com.smi7i.sandevistan.shim.HudElementRegistry.addLast(
                       net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("sandevistan", "probe_debug"),
                       (g, dt) -> {
                          g.delegate().fill(140, 218, 200, 238, 0xFFFF00FF);

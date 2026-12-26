@@ -1,4 +1,4 @@
-package net.fabricmc.fabric.api.client.rendering.v1.hud;
+package com.smi7i.sandevistan.shim;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,8 +44,8 @@ public final class HudElementRegistry {
             // last.
             graphics.pose().pushPose();
             graphics.pose().translate(0.0F, 0.0F, 5000.0F);
-            net.minecraft.client.gui.GuiGraphicsExtractor legacy =
-                    new net.minecraft.client.gui.GuiGraphicsExtractor(graphics);
+            com.smi7i.sandevistan.shim.GuiGraphicsExtractor legacy =
+                    new com.smi7i.sandevistan.shim.GuiGraphicsExtractor(graphics);
             // Copy to tolerate layers registering/removing during a frame.
             try {
                 for (HudElement element : new ArrayList<>(ELEMENTS)) {

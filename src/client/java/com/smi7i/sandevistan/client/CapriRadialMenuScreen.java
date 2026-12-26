@@ -6,7 +6,7 @@ import com.smi7i.sandevistan.CapriRedstoneServer;
 import com.smi7i.sandevistan.CyberdeckServer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.smi7i.sandevistan.shim.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.GuiGraphics;
 

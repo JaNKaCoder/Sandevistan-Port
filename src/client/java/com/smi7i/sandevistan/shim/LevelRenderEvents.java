@@ -1,4 +1,4 @@
-package net.fabricmc.fabric.api.client.rendering.v1.level;
+package com.smi7i.sandevistan.shim;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.List;
@@ -6,8 +6,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 

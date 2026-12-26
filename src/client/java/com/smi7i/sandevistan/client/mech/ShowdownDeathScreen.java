@@ -1,7 +1,7 @@
 package com.smi7i.sandevistan.client.mech;
 
 import com.smi7i.sandevistan.client.HoloUi;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.smi7i.sandevistan.shim.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
