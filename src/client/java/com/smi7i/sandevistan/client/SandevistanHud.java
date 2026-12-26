@@ -38,16 +38,26 @@ public class SandevistanHud {
       float partial = deltaTracker.getGameTimeDeltaPartialTick(true);
       // The original applied this tint in WorldPass regardless of whether a shader pack was active.
       // Do not gate it on Iris: without Iris the combat filter was completely invisible.
+      Minecraft mc = Minecraft.getInstance();
+      int w = mc.getWindow().getGuiScaledWidth();
+      int h = mc.getWindow().getGuiScaledHeight();
       if (ClientSandevistanState.anyFilter(partial)) {
          float t = ClientSandevistanState.tintForFrame(partial);
          float red = ClientSandevistanState.overheatForFrame(partial);
-         Minecraft mc = Minecraft.getInstance();
-         int w = mc.getWindow().getGuiScaledWidth();
-         int h = mc.getWindow().getGuiScaledHeight();
          drawVisorPass(graphics, w, h, multiplyColor(t, red), 774, 0);
          int glow = glowColor(t);
          if ((glow & 0xFFFFFF) != 0) {
             drawVisorPass(graphics, w, h, glow, 1, 1);
+         }
+      }
+      // Scanner visor tint (original 26.2 fillGreenTint used multiply + additive pipelines).
+      // Applied here, before the other mod HUD layers, so only the world/vanilla HUD is tinted.
+      float scan = CyberdeckClient.getScannerFocus(partial) * 0.78F;
+      if (scan > 0.005F) {
+         drawVisorPass(graphics, w, h, multiplyColor(scan, 0.0F), 774, 0);
+         int scanGlow = glowColor(scan);
+         if ((scanGlow & 0xFFFFFF) != 0) {
+            drawVisorPass(graphics, w, h, scanGlow, 1, 1);
          }
       }
    }
@@ -80,21 +90,6 @@ public class SandevistanHud {
       RenderSystem.enableCull();
       RenderSystem.defaultBlendFunc();
       RenderSystem.disableBlend();
-   }
-
-   public static void fillGreenTint(GuiGraphicsExtractor graphics, int w, int h, float t) {
-      if (!(t <= 0.005F)) {
-         int rgb = multiplyColor(t, 0.0F) & 16777215;
-         graphics.fill(0, 0, w, h, (int)(MthClamp(t, 0.0F) * 255.0F) << 24 | rgb);
-         int glow = glowColor(t);
-         if ((glow & 16777215) != 0) {
-            graphics.fill(0, 0, w, h, glow);
-         }
-      }
-   }
-
-   private static float MthClamp(float t, float red) {
-      return Math.max(0.0F, Math.min(1.0F, 0.16F * t + 0.10F * red));
    }
 
    private static int tintRgb(float t, float red) {

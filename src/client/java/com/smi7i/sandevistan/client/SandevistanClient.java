@@ -57,7 +57,6 @@ public class SandevistanClient implements ClientModInitializer {
     private static KeyMapping toggleKey;
     private static KeyMapping openCyberwareKey;
     private static KeyMapping defragKey;
-    private static KeyMapping settingsKey;
 
     private boolean prevSandevistanDown;
     private int acrobatDashCooldown;
@@ -69,11 +68,9 @@ public class SandevistanClient implements ClientModInitializer {
         toggleKey = register("key.sandevistan.toggle", 86); // V
         openCyberwareKey = register("key.sandevistan.open_cyberware", 75); // K
         defragKey = register("key.sandevistan.defrag", 78); // N
-        settingsKey = register("key.sandevistan.settings", InputConstants.UNKNOWN.getValue());
         SandevistanInputClient.TOGGLE = toggleKey;
         SandevistanInputClient.OPEN_CYBERWARE = openCyberwareKey;
         SandevistanInputClient.DEFRAG = defragKey;
-        SandevistanInputClient.SETTINGS = settingsKey;
         MenuScreens.register(com.smi7i.sandevistan.CyberwareMenu.TYPE, CyberwareScreen::new);
 
         ClientPlayNetworking.registerGlobalReceiver(StatePayload.TYPE, (payload, context) ->
@@ -191,12 +188,6 @@ public class SandevistanClient implements ClientModInitializer {
                 }
             }
         }
-        while (settingsKey != null && settingsKey.consumeClick()) {
-            if (mc.screen == null) {
-                mc.setScreen(new SandevistanConfigScreen(null));
-            }
-        }
-
         boolean noScreen = mc.screen == null;
         tickSandevistan(mc, player, noScreen);
         tickAcrobatDash(player, noScreen);

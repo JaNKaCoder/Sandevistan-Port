@@ -66,7 +66,32 @@ final class AfterimagePaletteProbe {
                 }
                 case "shot" -> {
                     Screenshot.grab(mc.gameDirectory, "shot_" + parts[1] + ".png", mc.getMainRenderTarget(), c -> { });
-                    Sandevistan.LOGGER.info("PALETTE_PROBE shot {} palette={}", parts[1], SandevistanConfig.get().effectiveAfterimagePalette());
+                    Sandevistan.LOGGER.info("PALETTE_PROBE shot {} palette={} screen={}", parts[1], SandevistanConfig.get().effectiveAfterimagePalette(), mc.screen);
+                }
+                case "pauseoff" -> {
+                    mc.options.pauseOnLostFocus = false;
+                    Sandevistan.LOGGER.info("PALETTE_PROBE pauseoff");
+                }
+                case "singcd" -> {
+                    try {
+                        java.lang.reflect.Field cdf = com.smi7i.sandevistan.mech.MechSingularity.class.getDeclaredField("CD");
+                        cdf.setAccessible(true);
+                        ((java.util.Map<?, ?>)cdf.get(null)).clear();
+                        Sandevistan.LOGGER.info("PALETTE_PROBE singcd cleared");
+                    } catch (Throwable t) {
+                        Sandevistan.LOGGER.error("PALETTE_PROBE singcd", t);
+                    }
+                }
+                case "keymc" -> {
+                    String[] a = parts[1].split("\\s+");
+                    boolean down = a.length > 1 && "down".equals(a[1]);
+                    com.mojang.blaze3d.platform.InputConstants.Key k = com.mojang.blaze3d.platform.InputConstants.getKey(Integer.parseInt(a[0]), 0);
+                    net.minecraft.client.KeyMapping.set(k, down);
+                    if (down) {
+                        net.minecraft.client.KeyMapping.click(k);
+                    }
+                    Sandevistan.LOGGER.info("PALETTE_PROBE keymc key={} name={} down={} scanDown={}", a[0], k.getName(), down,
+                       CyberdeckClient.SCANNER_MODE_KEY != null && CyberdeckClient.SCANNER_MODE_KEY.isDown());
                 }
                 case "palette" -> {
                     SandevistanConfig.get().afterimagePalette = AfterimagePalette.valueOf(parts[1].toUpperCase(Locale.ROOT));
@@ -172,6 +197,7 @@ final class AfterimagePaletteProbe {
                    ItemStack stack = switch (itemKey) {
                       case "sandevistan" -> new ItemStack(ModItems.SANDEVISTAN);
                       case "david" -> new ItemStack(ModItems.SANDEVISTAN_DAVID);
+                      case "capri" -> new ItemStack(ModItems.CYBERDECK_CAPRI);
                       case "kiroshi" -> new ItemStack(ModItems.KIROSHI_OPTICS);
                       case "kiroshi_sentry" -> new ItemStack(ModItems.KIROSHI_SENTRY);
                       case "kiroshi_oracle" -> new ItemStack(ModItems.KIROSHI_ORACLE);
@@ -215,6 +241,7 @@ final class AfterimagePaletteProbe {
                    switch (a[0]) {
                       case "kiro_scan" -> KiroshiClient.SCAN_KEY.setDown(down);
                       case "kiro_zoom" -> KiroshiClient.ZOOM_KEY.setDown(down);
+                      case "cyber_scan" -> CyberdeckClient.SCANNER_MODE_KEY.setDown(down);
                       default -> { }
                    }
                    Sandevistan.LOGGER.info("PALETTE_PROBE key {} {}", a[0], down);
@@ -230,6 +257,14 @@ final class AfterimagePaletteProbe {
                    Sandevistan.LOGGER.info("PALETTE_PROBE equipstart delay={}", delay);
                 }
                 case "closescreen" -> mc.setScreen(null);
+                case "capriholo" -> {
+                   com.smi7i.sandevistan.client.CapriHoloRenderer.spawnPeripheral(false, false);
+                   Sandevistan.LOGGER.info("PALETTE_PROBE capriholo");
+                }
+                case "singshot" -> {
+                   net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.smi7i.sandevistan.mech.SingularityPayload(1));
+                   Sandevistan.LOGGER.info("PALETTE_PROBE singshot");
+                }
                 case "capriprompt" -> {
                    mc.setScreen(new CapriPromptScreen());
                    Sandevistan.LOGGER.info("PALETTE_PROBE capriprompt");
@@ -315,6 +350,10 @@ final class AfterimagePaletteProbe {
                 }
                 case "logstate" -> {
                    ServerPlayer sp = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+                   Sandevistan.LOGGER.info("PALETTE_PROBE screen={} scanActive={} scanDown={} pauseOpt={}", mc.screen,
+                      CyberdeckClient.isScannerModeActive(),
+                      CyberdeckClient.SCANNER_MODE_KEY != null && CyberdeckClient.SCANNER_MODE_KEY.isDown(),
+                      mc.options.pauseOnLostFocus);
                    Sandevistan.LOGGER.info("PALETTE_PROBE state mech={} equipping={} boarding={} cut={} cutPulled={} equipStart={} gameTime={} spPos=({},{},{})",
                       ModAttachments.hasMech(mc.player),
                       MechManager.isEquipping(mc.player),
@@ -332,7 +371,7 @@ final class AfterimagePaletteProbe {
                    double fz = Math.cos(yaw);
                    net.minecraft.world.entity.monster.Zombie z = new net.minecraft.world.entity.monster.Zombie(
                       net.minecraft.world.entity.EntityType.ZOMBIE, sp.serverLevel());
-                   z.moveTo(sp.getX() + fx * 6.0, sp.getY(), sp.getZ() + fz * 6.0, 180.0F, 0.0F);
+                   z.moveTo(sp.getX() + fx * 2.0, sp.getY(), sp.getZ() + fz * 2.0, 180.0F, 0.0F);
                    sp.serverLevel().addFreshEntity(z);
                    sp.serverLevel().setBlockAndUpdate(sp.blockPosition().offset((int)Math.round(fx * 4.0), -1, (int)Math.round(fz * 4.0)),
                       net.minecraft.world.level.block.Blocks.DIAMOND_ORE.defaultBlockState());
@@ -466,7 +505,6 @@ final class AfterimagePaletteProbe {
                     stage(mc, count, age);
                 }
                 case "clear" -> SandevistanAfterimages.clear();
-                case "config" -> mc.setScreen(new SandevistanConfigScreen(null));
                 case "showdown" -> {
                    ServerPlayer sp = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
                    sp.setAttached(ModAttachments.MECH_TICKS, 1200);

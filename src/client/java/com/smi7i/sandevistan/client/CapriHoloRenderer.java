@@ -164,9 +164,9 @@ public final class CapriHoloRenderer {
             float vScanT = (float)(now % 1300L) / 1300.0F;
             float vScanX = Mth.lerp(vScanT, -halfW * 0.85F, halfW * 0.85F);
             int vScanCol = HoloUi.argb(0.5F * alpha, 1634912);
-            int haloCol = HoloUi.argb(0.2F * alpha, 9576703);
+            // The original 26.2 halo rect was a soft glow; 1.21.1's GlowRender.eyes is a flat white
+            // fill, so that rect drew as an opaque violet square behind Capri. Draw only the scan line.
             collector.submitCustomGeometry(pose, GlowRender.eyes(), (pp, buf) -> {
-               putGlowRect(buf, pp, -halfW * 0.72F, -halfH * 0.82F, halfW * 0.72F, halfH * 0.82F, -0.02F, haloCol);
                putGlowRect(buf, pp, vScanX - 0.015F, -halfH * 0.85F, vScanX + 0.015F, halfH * 0.85F, 0.015F, vScanCol);
             });
          }

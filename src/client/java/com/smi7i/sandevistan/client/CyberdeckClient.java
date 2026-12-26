@@ -387,7 +387,6 @@ public final class CyberdeckClient {
                KiroshiType kiroshi = KiroshiClient.getEquippedType(player);
                float ram = deck != null ? getRam(partial) : 0.0F;
                double maxHackRange = getQuickhackRange(player);
-               SandevistanHud.fillGreenTint(g, w, h, 0.78F * focus);
                drawScannerVisorFrame(g, mc, w, h, kiroshi, focus, flick, now);
                if (deck != null) {
                   drawTopMemoryBar(g, mc, w, deck, kiroshi == KiroshiType.SENTRY, ram, flick, now);

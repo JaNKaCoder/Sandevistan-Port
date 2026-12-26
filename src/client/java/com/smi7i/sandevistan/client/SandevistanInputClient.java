@@ -14,7 +14,6 @@ public class SandevistanInputClient implements ClientModInitializer {
     public static KeyMapping TOGGLE;
     public static KeyMapping DEFRAG;
     public static KeyMapping OPEN_CYBERWARE;
-    public static KeyMapping SETTINGS;
 
     @Override
     public void onInitializeClient() {

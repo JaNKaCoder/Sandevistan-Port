@@ -51,6 +51,12 @@ public final class SingularityLens {
         if (w <= 0 || h <= 0) {
             return;
         }
+        // Use whatever framebuffer the world is currently rendered into (main target in Fancy,
+        // the level/translucent targets under Fabulous graphics) instead of assuming main.
+        int targetFbo = GL11.glGetInteger(GL30C.GL_FRAMEBUFFER_BINDING);
+        if (targetFbo == 0) {
+            targetFbo = main.frameBufferId;
+        }
         try {
             if (copy == null || copy.width != w || copy.height != h) {
                 if (copy != null) {
@@ -59,10 +65,10 @@ public final class SingularityLens {
                 copy = new TextureTarget(w, h, false, false);
             }
             // Copy the already rendered world into the lens texture.
-            GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, main.frameBufferId);
+            GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, targetFbo);
             GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, copy.frameBufferId);
             GL30C.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
-            GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, main.frameBufferId);
+            GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, targetFbo);
             GlStateManager._viewport(0, 0, w, h);
             GlStateManager._disableDepthTest();
             GlStateManager._depthMask(false);

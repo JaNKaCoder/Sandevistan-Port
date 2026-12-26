@@ -1,11 +1,16 @@
 package com.smi7i.sandevistan.mixin.client;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.smi7i.sandevistan.client.SandevistanAfterimages;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -43,5 +48,23 @@ public abstract class LivingEntityRendererGhostMixin<T extends LivingEntity, M e
         int ghostTint = SandevistanAfterimages.currentGhostTint;
         // ARGB tints with alpha >= 128 are negative Java ints; only -1 is the "not a ghost" sentinel.
         model.renderToBuffer(poseStack, consumer, light, overlay, ghostTint != -1 ? ghostTint : color);
+    }
+
+    /**
+     * 1.21.1 equivalent of the original afterimage layer filter: vanilla render layers (armor,
+     * held items, elytra, cape, head overlays...) are skipped for afterimage clones. They draw
+     * with their own textures/vertex colours and are not tinted by the ghost colour, which
+     * produced untinted multicoloured patches on top of the palette-tinted silhouette.
+     */
+    @WrapOperation(
+        method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/layers/RenderLayer;render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/Entity;FFFFFF)V")
+    )
+    private void sandevistan$skipGhostLayers(RenderLayer<?, ?> layer, PoseStack poseStack, MultiBufferSource buffers,
+                                             int light, Entity entity, float a, float b, float c, float d, float e,
+                                             float f, Operation<Void> original) {
+        if (!(entity instanceof SandevistanAfterimages.GhostPlayer)) {
+            original.call(layer, poseStack, buffers, light, entity, a, b, c, d, e, f);
+        }
     }
 }

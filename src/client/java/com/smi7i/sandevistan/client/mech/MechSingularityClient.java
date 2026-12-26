@@ -6,7 +6,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.smi7i.sandevistan.ModAttachments;
 import com.smi7i.sandevistan.ModSounds;
-import com.smi7i.sandevistan.Sandevistan;
 import com.smi7i.sandevistan.client.GlowRender;
 import com.smi7i.sandevistan.client.HoloUi;
 import com.smi7i.sandevistan.mech.MechSingularity;
