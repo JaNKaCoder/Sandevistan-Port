@@ -65,9 +65,9 @@ public class SandevistanClient implements ClientModInitializer {
     public void onInitializeClient() {
         ClientResources.init();
         ClientRenderers.init();
-        toggleKey = register("key.sandevistan.toggle", 86); // V
-        openCyberwareKey = register("key.sandevistan.open_cyberware", 75); // K
-        defragKey = register("key.sandevistan.defrag", 78); // N
+        toggleKey = register("key.sandevistan.toggle", 295); // F6
+        openCyberwareKey = register("key.sandevistan.open_cyberware", 73); // I
+        defragKey = register("key.sandevistan.defrag", 296); // F7
         SandevistanInputClient.TOGGLE = toggleKey;
         SandevistanInputClient.OPEN_CYBERWARE = openCyberwareKey;
         SandevistanInputClient.DEFRAG = defragKey;

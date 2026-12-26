@@ -52,6 +52,99 @@ public abstract class CreativeModeInventoryScreenMixin {
       return 0;
    }
 
+   @Shadow
+   private int getTabY(CreativeModeTab tab) {
+      return 0;
+   }
+
+   @Unique
+   private static java.lang.reflect.Method sandevistan$getCurrentPageMethod;
+   @Unique
+   private static java.lang.reflect.Method sandevistan$pageIsTopMethod;
+   @Unique
+   private static java.lang.reflect.Method sandevistan$pageVisibleTabsMethod;
+   @Unique
+   private static boolean sandevistan$pageApiChecked;
+
+   /**
+    * NeoForge 1.21.1 paginates creative tabs into 10-tab pages (top 5 / bottom 5) and ignores
+    * the tab's static row for modded tabs. Probe the NeoForge page API via reflection so the
+    * same mixin works both on Fabric (no pages) and on NeoForge/Connector.
+    */
+   @Unique
+   private static void sandevistan$initPageApi() {
+      if (sandevistan$pageApiChecked) {
+         return;
+      }
+
+      sandevistan$pageApiChecked = true;
+      try {
+         sandevistan$getCurrentPageMethod = CreativeModeInventoryScreen.class.getMethod("getCurrentPage");
+         Class<?> pageClass = sandevistan$getCurrentPageMethod.getReturnType();
+         sandevistan$pageIsTopMethod = pageClass.getMethod("isTop", CreativeModeTab.class);
+         sandevistan$pageVisibleTabsMethod = pageClass.getMethod("getVisibleTabs");
+      } catch (Throwable ignored) {
+         sandevistan$getCurrentPageMethod = null;
+         sandevistan$pageIsTopMethod = null;
+         sandevistan$pageVisibleTabsMethod = null;
+      }
+   }
+
+   @Unique
+   private Object sandevistan$currentPage() {
+      sandevistan$initPageApi();
+      if (sandevistan$getCurrentPageMethod == null) {
+         return null;
+      }
+
+      try {
+         return sandevistan$getCurrentPageMethod.invoke(this);
+      } catch (Throwable ignored) {
+         return null;
+      }
+   }
+
+   @Unique
+   private boolean sandevistan$isTabTop(CreativeModeTab tab) {
+      Object page = this.sandevistan$currentPage();
+      if (page != null && sandevistan$pageIsTopMethod != null) {
+         try {
+            return Boolean.TRUE.equals(sandevistan$pageIsTopMethod.invoke(page, tab));
+         } catch (Throwable ignored) {
+         }
+      }
+
+      return tab.row() == Row.TOP;
+   }
+
+   @Unique
+   private boolean sandevistan$isTabOnCurrentPage(CreativeModeTab tab) {
+      Object page = this.sandevistan$currentPage();
+      if (page == null || sandevistan$pageVisibleTabsMethod == null) {
+         return true;
+      }
+
+      try {
+         Object tabs = sandevistan$pageVisibleTabsMethod.invoke(page);
+         return !(tabs instanceof java.util.Collection<?> collection) || collection.contains(tab);
+      } catch (Throwable ignored) {
+         return true;
+      }
+   }
+
+   @Unique
+   private int sandevistan$tabScreenX(CreativeModeTab tab) {
+      return ((AbstractContainerScreenAccessor)this).sandevistan$getLeftPos() + this.getTabX(tab);
+   }
+
+   @Unique
+   private int sandevistan$tabScreenY(CreativeModeTab tab) {
+      int top = ((AbstractContainerScreenAccessor)this).sandevistan$getTopPos();
+      // Vanilla/NeoForge renderTabButton places the 26x32 tab sprite 4px inside the getTabY
+      // click box (top: -32+4=-28, bottom: imageHeight-4=+162).
+      return top + this.getTabY(tab) + (this.sandevistan$isTabTop(tab) ? 4 : -4);
+   }
+
    @Unique
    private boolean sandevistan$isCyberwareTabOpen() {
       return CyberpunkCreativeUi.isCyberwareTab(selectedTab);
@@ -66,24 +159,24 @@ public abstract class CreativeModeInventoryScreenMixin {
    @Unique
    private int sandevistan$btnX() {
       AbstractContainerScreenAccessor acc = (AbstractContainerScreenAccessor)this;
-      return acc.sandevistan$getLeftPos() + 195 - 60;
+      // Sit to the left of the window above the implant sub-tabs. The old top-right position
+      // overlapped NeoForge's creative page ">" button (leftPos + imageWidth - 20, topPos - 50).
+      return Math.max(2, acc.sandevistan$getLeftPos() - 62);
    }
 
    @Unique
    private int sandevistan$btnY() {
       AbstractContainerScreenAccessor acc = (AbstractContainerScreenAccessor)this;
-      return acc.sandevistan$getTopPos() - 14 - 30;
+      return Math.max(2, acc.sandevistan$getTopPos() - 16);
    }
 
    @Inject(method = "renderTabButton", at = @At("HEAD"), cancellable = true)
    private void sandevistan$drawCyberTabButton(GuiGraphics g, CreativeModeTab tab, CallbackInfo ci) {
       if (CyberpunkCreativeUi.isCyberwareTab(tab)) {
-         CreativeModeInventoryScreen self = (CreativeModeInventoryScreen)(Object)this;
-         AbstractContainerScreenAccessor acc = (AbstractContainerScreenAccessor)this;
          boolean selected = selectedTab == tab;
-         boolean isTop = tab.row() == Row.TOP;
-         int x = acc.sandevistan$getLeftPos() + this.getTabX(tab);
-         int y = acc.sandevistan$getTopPos() - (isTop ? 28 : -132);
+         boolean isTop = this.sandevistan$isTabTop(tab);
+         int x = this.sandevistan$tabScreenX(tab);
+         int y = this.sandevistan$tabScreenY(tab);
          int mouseX = 0;
          int mouseY = 0;
          // The hover tint is cosmetic; vanilla supplies the pointer cursor for tab hit-testing.
@@ -108,8 +201,14 @@ public abstract class CreativeModeInventoryScreenMixin {
          CreativeModeInventoryScreen self = (CreativeModeInventoryScreen)(Object)this;
          CyberpunkCreativeUi.drawCreativeWindow(g, self, left, top, mouseX, mouseY, this.scrollOffs, this.canScroll());
          // Redraw the selected custom tab above the window so its connector overlaps the header.
-         boolean isTop = selectedTab.row() == Row.TOP;
-         CyberpunkCreativeUi.drawCyberTabButton(g, selectedTab, true, left + this.getTabX(selectedTab), top - (isTop ? 28 : -132), isTop, mouseX, mouseY);
+         // On NeoForge the tab is only shown while the current creative page contains it.
+         if (this.sandevistan$isTabOnCurrentPage(selectedTab)) {
+            boolean isTop = this.sandevistan$isTabTop(selectedTab);
+            CyberpunkCreativeUi.drawCyberTabButton(
+               g, selectedTab, true, this.sandevistan$tabScreenX(selectedTab), this.sandevistan$tabScreenY(selectedTab),
+               isTop, mouseX, mouseY
+            );
+         }
          CyberpunkCreativeUi.drawSubTabButtons(g, left, top, mouseX, mouseY);
       }
 

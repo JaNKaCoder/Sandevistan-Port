@@ -65,7 +65,7 @@ public final class MantisBladesClient {
    }
 
    public static void init(String category) {
-      TOGGLE_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mantis_toggle", Type.KEYSYM, 67, category));
+      TOGGLE_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.sandevistan.mantis_toggle", Type.KEYSYM, 93, category));
       MantisSounds.init();
       MantisBladesFx.init();
       ClientTickEvents.END_CLIENT_TICK.register(MantisBladesClient::tick);
