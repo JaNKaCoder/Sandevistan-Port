@@ -3,8 +3,8 @@
   "package": "com.smi7i.sandevistan.mixin.client",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "AbstractContainerScreenAccessor",
     "AbstractContainerScreenCyberwareTooltipMixin",
+    "AbstractContainerScreenMixin",
     "AfterimageNameTagMixin",
     "BlockElementRotationMixin",
     "CameraMechMixin",
@@ -25,7 +25,7 @@
     "MouseHandlerMechMixin",
     "PlayerModelMechMixin",
     "PlayerRendererMechMixin",
-    "SlotAccessor",
+    "SlotMixin",
     "SoundEngineMechMixin"
   ],
   "injectors": { "defaultRequire": 1 },
