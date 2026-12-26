@@ -319,7 +319,12 @@ public class ArasakaOperativeEntity extends Monster implements CyberLoadoutCarri
    }
 
    public boolean hurt(DamageSource source, float amount) {
-      ServerLevel level = (ServerLevel)this.level();
+      // ClientboundDamageEventPacket also invokes hurt() on the client, where the level is a
+      // ClientLevel. Keep client-side handling vanilla and run the cyberware logic only on the server.
+      if (!(this.level() instanceof ServerLevel level)) {
+         return super.hurt(source, amount);
+      }
+
       if (this.getVariant() != 0 && source.getDirectEntity() instanceof Projectile proj) {
          float deflectChance = this.isKerenzikovDodging() ? 0.85F : (this.getVariant() == 2 ? 0.22F : 0.18F);
          if (this.random.nextFloat() < deflectChance) {
