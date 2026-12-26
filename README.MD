@@ -22,6 +22,8 @@ The original mod targeted **Minecraft 26.2 / Java 25**. This repository contains
 
 > **Credits:** the original mod was created by **smi7i** and **Pngeshni**. See [Credits](#-credits).
 
+> 🎬 **Original showcase video:** [PNG'sCyberPunk on YouTube](https://www.youtube.com/watch?v=pWLvHe---bQ&t=3s)
+
 ---
 
 ## Screenshots
@@ -219,6 +221,7 @@ Sandeviston/
 | **Mod** | PNG'sCyberPunk (Sandevistan) |
 | **Original authors** | **smi7i**, **Pngeshni** |
 | **Original target** | Minecraft 26.2 / Java 25 |
+| **Original showcase** | [YouTube — PNG'sCyberPunk](https://www.youtube.com/watch?v=pWLvHe---bQ&t=3s) |
 | **License** | CC0-1.0 — see [`LICENSE_sandevistan`](sandevistan-fabric-1.21.1/src/main/resources/LICENSE_sandevistan) |
 
 Thank you to **smi7i** and **Pngeshni** for creating and releasing the original mod and its assets. This port exists only because of their work. The decompiled original sources are kept locally in `_decompiled-1.0.0/` for reference and attribution (not committed to this repository).
