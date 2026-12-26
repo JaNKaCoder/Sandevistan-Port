@@ -55,7 +55,28 @@ public final class CyberwareTooltipCard {
       "(\\[[^\\]]+\\])|([+\\-×<≤≥]?\\d+(?:[.,–\\-/]\\d+)*(?:%|с|м|x|f|\\s*HP|\\s*RAM|\\s*ед\\.)?)", 66
    );
 
+   private static final ThreadLocal<ItemStack> EXTERNAL_TOOLTIP_STACK = new ThreadLocal<>();
+
    private CyberwareTooltipCard() {
+   }
+
+   /**
+    * Captures the stack while NeoForge/third-party tooltip hooks gather tooltip lines (for example
+    * JEI), so {@code GuiGraphics.renderTooltipInternal} can draw the holographic card instead of
+    * the legacy item tooltip list.
+    */
+   public static void captureExternalTooltipStack(ItemStack stack) {
+      if (stack != null && !stack.isEmpty() && ImplantSlot.isAnyImplant(stack)) {
+         EXTERNAL_TOOLTIP_STACK.set(stack);
+      } else {
+         EXTERNAL_TOOLTIP_STACK.remove();
+      }
+   }
+
+   public static ItemStack takeExternalTooltipStack() {
+      ItemStack stack = EXTERNAL_TOOLTIP_STACK.get();
+      EXTERNAL_TOOLTIP_STACK.remove();
+      return stack;
    }
 
    public static void schedule(GuiGraphicsExtractor g, ItemStack stack, boolean equipped, int mouseX, int mouseY) {

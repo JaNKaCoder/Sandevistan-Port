@@ -191,13 +191,20 @@ public class RipperdocScreen extends Screen {
 
          super.render(nativeGraphics, mouseX, mouseY, partialTick);
          if (deferredComponentTip != null) {
-            g.nextStratum();
             int tw = this.font.width(deferredComponentTip) + 12;
             int bx = Math.min(mouseX + 10, this.width - tw - 6);
             int by = Math.max(6, mouseY - 18);
-            g.fill(bx, by, bx + tw, by + 16, -133493996);
-            drawBorder(g, bx, by, bx + tw, by + 16, HoloUi.argb(0.96F, 14166846));
-            HoloUi.text(g, this.font, deferredComponentTip, bx + 6, by + 4, 16738904, 1.0F);
+            // 1.21.1 draws item icons at z=150; lift the tooltip above them so component tile
+            // icons cannot render over the tooltip text (same fix as CyberwareTooltipCard).
+            g.pose().raw().pushPose();
+            g.pose().raw().translate(0.0F, 0.0F, 500.0F);
+            try {
+               g.fill(bx, by, bx + tw, by + 16, -133493996);
+               drawBorder(g, bx, by, bx + tw, by + 16, HoloUi.argb(0.96F, 14166846));
+               HoloUi.text(g, this.font, deferredComponentTip, bx + 6, by + 4, 16738904, 1.0F);
+            } finally {
+               g.pose().raw().popPose();
+            }
          }
       }
    }
