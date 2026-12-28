@@ -10,7 +10,8 @@
   "environment": "*",
   "entrypoints": {
     "main": ["com.smi7i.sandevistan.Sandevistan", "com.smi7i.sandevistan.ImplantInit"],
-    "client": ["com.smi7i.sandevistan.client.SandevistanClient"]
+    "client": ["com.smi7i.sandevistan.client.SandevistanClient"],
+    "jei_mod_plugin": ["com.smi7i.sandevistan.client.compat.RipperdocJeiPlugin"]
   },
   "mixins": [
     "sandevistan.mixins.json",

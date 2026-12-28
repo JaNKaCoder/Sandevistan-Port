@@ -98,12 +98,12 @@ The original key layout of the mod is preserved. All keys can be changed in **Op
 | Fabric Loader | **≥ 0.16.10** (built against 0.20.1) |
 | Fabric API | **0.116.x for 1.21.1** |
 
-Release jar: **`sandevistan-1.21.1-1.0.0-ED3.jar`**
+Release jar: **`sandevistan-1.21.1-1.0.0-ED4.jar`**
 
 ### Fabric (client or server)
 
 1. Install Fabric Loader for Minecraft 1.21.1.
-2. Put `sandevistan-1.21.1-1.0.0-ED3.jar` and **Fabric API** into the `mods/` folder.
+2. Put `sandevistan-1.21.1-1.0.0-ED4.jar` and **Fabric API** into the `mods/` folder.
 3. Launch the game (or start the server).
 
 ### NeoForge (client or server) via Sinytra Connector
@@ -115,9 +115,9 @@ Tested on the client with:
 - **Forgified Fabric API 0.116.15**
 
 1. Install NeoForge 21.1.x for Minecraft 1.21.1.
-2. Put **Sinytra Connector**, **Forgified Fabric API** and `sandevistan-1.21.1-1.0.0-ED3.jar` into `mods/`.
+2. Put **Sinytra Connector**, **Forgified Fabric API** and `sandevistan-1.21.1-1.0.0-ED4.jar` into `mods/`.
 3. Delete the Connector cache entry for the mod after updating the jar:
-   `.cache/connector/sandevistan-1.21.1-1.0.0-ED3_mapped_moj_1.21.1.jar*`
+   `.cache/connector/sandevistan-1.21.1-1.0.0-ED4_mapped_moj_1.21.1.jar*`
 4. Start the game.
 
 > NeoForge servers need the same Connector + Forgified Fabric API stack. Fabric dedicated servers need only Fabric API.
@@ -145,7 +145,7 @@ $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
 The remapped jar is produced at:
 
 ```text
-sandevistan-fabric-1.21.1/build/libs/sandevistan-1.0.0-ED3.jar
+sandevistan-fabric-1.21.1/build/libs/sandevistan-1.0.0-ED4.jar
 ```
 
 Optional resource sanity check (Python 3):
@@ -171,7 +171,7 @@ Sandeviston/
 ├── CLAUDE.MD                         # Instructions for Claude Code / AI agents
 ├── AGENT.MD                          # General agent playbook and guardrails
 ├── LICENSE                           # Repository license
-├── sandevistan-1.21.1-1.0.0-ED3.jar      # Built release jar (local only, not committed)
+├── sandevistan-1.21.1-1.0.0-ED4.jar      # Built release jar (local only, not committed)
 ├── _decompiled-1.0.0/                # Decompiled original 26.2 mod (local reference only, not committed)
 └── sandevistan-fabric-1.21.1/        # Fabric 1.21.1 Gradle project
     ├── src/main/                     # Common/server code, registries, data & assets

@@ -371,7 +371,11 @@ public class SandevistanManager {
          if (s != null) {
             boolean sandyPsychosis = s.psychosisTicks > 0 && !s.inducedByHack && hasImplant(player);
             if (s.active || sandyPsychosis) {
-               active.add(player);
+               // When Create: Chromeware owns the active time field, let its scheduler slow the
+               // world and avoid stacking our own tick-rate dilation on top of it.
+               if (!(s.active && ChromewareCompat.hasTimeField(player))) {
+                  active.add(player);
+               }
             }
 
             if (sandyPsychosis) {
@@ -386,7 +390,13 @@ public class SandevistanManager {
    private static void tickPlayers(MinecraftServer server) {
       for (ServerPlayer player : server.getPlayerList().getPlayers()) {
          SandevistanManager.State s = STATES.get(player.getUUID());
+         if (s == null && ChromewareCompat.isAvailable() && ChromewareCompat.isActive(player)) {
+            s = new SandevistanManager.State();
+            STATES.put(player.getUUID(), s);
+         }
+
          if (s != null) {
+            syncChromeware(player, s);
             if (s.immunoblockerTicks > 0) {
                s.immunoblockerTicks--;
                if (s.immunoblockerTicks == 0 || s.immunoblockerTicks % 10 == 0) {
@@ -484,6 +494,106 @@ public class SandevistanManager {
                }
             }
          }
+      }
+   }
+
+   /**
+    * Keeps our Sandevistan in lockstep with Create: Chromeware when it is installed. Either mod's
+    * Sandevistan activates the other one, remaining time and cooldowns are mirrored, and while no
+    * Chromeware Sandevistan is present this method is a no-op.
+    */
+   private static void syncChromeware(ServerPlayer player, SandevistanManager.State s) {
+      if (!ChromewareCompat.isAvailable() || !player.isAlive()) {
+         return;
+      }
+
+      boolean cwActive = ChromewareCompat.isActive(player);
+      int cwRemaining = ChromewareCompat.activeTicks(player);
+      int cwCooldown = ChromewareCompat.cooldown(player);
+
+      // Our own Sandevistan ended (timer, overheat, manual stop or death): end the linked Chromeware one.
+      if (s.chromewareLinked && !s.chromewareOwned && !s.active) {
+         if (cwActive) {
+            ChromewareCompat.stop(player);
+         }
+
+         s.chromewareLinked = false;
+         if (cwCooldown > 0) {
+            s.cooldown = Math.max(s.cooldown, cwCooldown);
+         }
+
+         return;
+      }
+
+      if (s.active && !s.forced) {
+         if (!s.chromewareLinked) {
+            s.chromewareLinked = ChromewareCompat.startIfPossible(player);
+         } else if (!cwActive) {
+            // Chromeware ended naturally or was toggled off: stop ours with a matching cooldown.
+            s.active = false;
+            s.chromewareLinked = false;
+            s.davidOverload = false;
+            s.davidBleedTicks = 0;
+            player.setAttached(ModAttachments.DAVID_OVERLOAD, false);
+            int baseCd = hasDavidSandevistan(player) ? 10 : 100;
+            s.cooldown = Math.max(Math.max(5, Math.round(baseCd * PerkManager.implantCooldownMult(player))), cwCooldown);
+            setSpeedBoost(player, false);
+            sync(player, s);
+         } else {
+            s.ticksLeft = Math.max(1, cwRemaining);
+         }
+
+         return;
+      }
+
+      if (s.forced && !s.chromewareOwned) {
+         return;
+      }
+
+      if (cwActive) {
+         if (!s.chromewareOwned) {
+            if (s.psychosisTicks <= 0 && hasImplant(player) && s.cooldown <= 0) {
+               // We already have our Sandevistan equipped: start its real state without calling our cooldown logic.
+               s.active = true;
+               s.chromewareLinked = true;
+               s.chromewareOwned = false;
+               s.ticksLeft = Math.max(1, cwRemaining);
+               s.davidActiveTicks = 0;
+               setSpeedBoost(player, true);
+               sync(player, s);
+            } else if (s.psychosisTicks <= 0) {
+               // Only Chromeware's Sandevistan is installed: mirror it as a forced boost so our HUD,
+               // attributes and the rest of our cyberware react to it too.
+               s.active = true;
+               s.forced = true;
+               s.chromewareLinked = true;
+               s.chromewareOwned = true;
+               s.ticksLeft = Math.max(1, cwRemaining);
+               setSpeedBoost(player, true);
+               sync(player, s);
+            }
+         } else {
+            if (!s.active) {
+               s.active = true;
+               s.forced = true;
+               setSpeedBoost(player, true);
+               sync(player, s);
+            }
+
+            s.ticksLeft = Math.max(1, cwRemaining);
+         }
+      } else if (s.chromewareOwned) {
+         s.active = false;
+         s.forced = false;
+         s.chromewareOwned = false;
+         s.chromewareLinked = false;
+         s.ticksLeft = 0;
+         if (cwCooldown > 0) {
+            s.cooldown = Math.max(s.cooldown, cwCooldown);
+         }
+
+         setSpeedBoost(player, false);
+         sync(player, s);
       }
    }
 
@@ -622,5 +732,7 @@ public class SandevistanManager {
       boolean davidOverload;
       boolean inducedByHack;
       int calmDecayTicks;
+      boolean chromewareLinked;
+      boolean chromewareOwned;
    }
 }

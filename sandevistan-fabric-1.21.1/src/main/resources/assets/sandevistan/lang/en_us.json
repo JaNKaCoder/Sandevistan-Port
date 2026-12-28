@@ -356,5 +356,6 @@
   "capri.sandevistan.offline.generic.13": "How about less talking and more chain-breaching? Promise it'll look pretty!",
   "capri.sandevistan.offline.generic.14": "If things get dicey, my Intercept's got your back, good boy~",
   "capri.sandevistan.offline.generic.15": "Jokes aside, your chrome's looking sharp. Grab more perks in [K]!",
-  "capri.sandevistan.offline.generic.16": "Copy that, partner! Saved to memory buffer and tagged in neon~"
+  "capri.sandevistan.offline.generic.16": "Copy that, partner! Saved to memory buffer and tagged in neon~",
+  "gui.sandevistan.jei.reputation": "Requires reputation: %s"
 }

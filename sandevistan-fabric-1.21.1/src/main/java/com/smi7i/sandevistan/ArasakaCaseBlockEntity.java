@@ -65,6 +65,38 @@ public class ArasakaCaseBlockEntity extends RandomizableContainerBlockEntity imp
       this.setChanged();
    }
 
+   /** Serialises the case inventory into a block-item tag so loot survives breaking/replacing the case. */
+   public CompoundTag saveForItem(HolderLookup.Provider registries) {
+      CompoundTag tag = new CompoundTag();
+      ContainerHelper.saveAllItems(tag, this.items, registries);
+      if (this.pendingLootTier > 0) {
+         tag.putInt("PendingLootTier", this.pendingLootTier);
+      }
+
+      return tag;
+   }
+
+   public void loadFromItem(CompoundTag tag, HolderLookup.Provider registries) {
+      this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
+      ContainerHelper.loadAllItems(tag, this.items, registries);
+      this.pendingLootTier = tag.getInt("PendingLootTier");
+      this.setChanged();
+   }
+
+   public boolean hasStoredContents() {
+      if (this.pendingLootTier > 0) {
+         return true;
+      }
+
+      for (ItemStack stack : this.items) {
+         if (!stack.isEmpty()) {
+            return true;
+         }
+      }
+
+      return false;
+   }
+
    public void generatePendingLootIfNeeded(ServerLevel level, @Nullable ServerPlayer opener) {
       if (this.pendingLootTier > 0) {
          int tier = this.pendingLootTier;
