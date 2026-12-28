@@ -9,7 +9,7 @@ Project memory and working rules for Claude Code / AI coding agents in this repo
 - **This repository:** a port to **Minecraft 1.21.1 / Java 21 / Fabric**, also run through **NeoForge 21.1.x + Sinytra Connector + Forgified Fabric API**.
 - **Canonical project root / git repo:** `F:\WORKSPACE\Sandeviston` (remote `origin`: `https://github.com/JaNKaCoder/Sandevistan-Port`, branch `main`). Commits belong here.
 - **Mod Gradle project:** `F:\WORKSPACE\Sandeviston\sandevistan-fabric-1.21.1` (inside the repo root; run Gradle from there).
-- `_decompiled-1.0.0/` is the decompiled original 26.2 mod. Read-only reference; do not edit. It and `sandevistan-1.21.1-1.0.0-ED2.jar` are local-only and excluded from the repository via `.gitignore` — never commit them.
+- `_decompiled-1.0.0/` is the decompiled original 26.2 mod. Read-only reference; do not edit. It and `sandevistan-1.21.1-1.0.0-ED3.jar` are local-only and excluded from the repository via `.gitignore` — never commit them.
 - `sandevistan-fabric-1.21.1/deferred-client/` is archived original client source awaiting a native rewrite. Do not delete or treat as compiled code.
 - Root `F:\WORKSPACE` is a separate, unrelated git repo. Do not commit/clean anything outside `Sandeviston/`.
 
@@ -22,8 +22,8 @@ cd F:\WORKSPACE\Sandeviston\sandevistan-fabric-1.21.1
 python tools\check_res.py
 ```
 
-- Remapped jar: `sandevistan-fabric-1.21.1/build/libs/sandevistan-1.0.0-ED2.jar`.
-- Release jar copy: `F:\WORKSPACE\Sandeviston\sandevistan-1.21.1-1.0.0-ED2.jar`.
+- Remapped jar: `sandevistan-fabric-1.21.1/build/libs/sandevistan-1.0.0-ED3.jar`.
+- Release jar copy: `F:\WORKSPACE\Sandeviston\sandevistan-1.21.1-1.0.0-ED3.jar`.
 - There are no unit tests. Minimum gate: `gradlew build` succeeds and resource check reports `RESULT: OK`.
 - Keep temporary logs out of the repo; clean up any scratch files after debugging.
 
@@ -34,10 +34,10 @@ This machine's test profile is `F:\Astralrinth\profiles\huynya` (NeoForge 21.1.2
 To deploy a build for the user:
 
 ```powershell
-Copy-Item build\libs\sandevistan-1.0.0-ED2.jar F:\WORKSPACE\Sandeviston\sandevistan-1.21.1-1.0.0-ED2.jar -Force
-Copy-Item build\libs\sandevistan-1.0.0-ED2.jar F:\Astralrinth\profiles\huynya\mods\sandevistan-1.21.1-1.0.0-ED2.jar -Force
+Copy-Item build\libs\sandevistan-1.0.0-ED3.jar F:\WORKSPACE\Sandeviston\sandevistan-1.21.1-1.0.0-ED3.jar -Force
+Copy-Item build\libs\sandevistan-1.0.0-ED3.jar F:\Astralrinth\profiles\huynya\mods\sandevistan-1.21.1-1.0.0-ED3.jar -Force
 Remove-Item F:\Astralrinth\profiles\huynya\.cache\connector\sandevistan-* -Force -ErrorAction SilentlyContinue
-Get-FileHash F:\Astralrinth\profiles\huynya\mods\sandevistan-1.21.1-1.0.0-ED2.jar -Algorithm SHA256
+Get-FileHash F:\Astralrinth\profiles\huynya\mods\sandevistan-1.21.1-1.0.0-ED3.jar -Algorithm SHA256
 ```
 
 Always delete the Connector cache entry after replacing the jar. Report the new SHA256. Never leave probe files in `run/` when handing the profile back to the user.

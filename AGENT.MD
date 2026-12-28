@@ -20,7 +20,7 @@ Maintain and improve a working Minecraft 1.21.1 / Java 21 port of the original C
 | `sandevistan-fabric-1.21.1/docs/ui-port/` | UI screenshots referenced by the README |
 | `sandevistan-fabric-1.21.1/tools/` | Resource conversion and validation helpers |
 | `_decompiled-1.0.0/` | Decompiled original mod — read-only local reference, **not committed** |
-| `sandevistan-1.21.1-1.0.0-ED2.jar` | Built release jar (local only, **not committed**) |
+| `sandevistan-1.21.1-1.0.0-ED3.jar` | Built release jar (local only, **not committed**) |
 
 Commits go in the project git repository at `F:\WORKSPACE\Sandeviston` (remote `origin` = `https://github.com/JaNKaCoder/Sandevistan-Port`, branch `main`), not in the parent `F:\WORKSPACE` repo. Never commit the built jar or `_decompiled-1.0.0/`; `.gitignore` excludes them.
 
@@ -47,14 +47,14 @@ python tools\check_res.py
 .\gradlew.bat runServer
 ```
 
-Build output: `build/libs/sandevistan-1.0.0-ED2.jar`.
+Build output: `build/libs/sandevistan-1.0.0-ED3.jar`.
 
 ## Deploying a tested build
 
 1. `gradlew build` must succeed.
 2. Copy the jar to the root release path and the test profile:
-   - `F:\WORKSPACE\Sandeviston\sandevistan-1.21.1-1.0.0-ED2.jar`
-   - `F:\Astralrinth\profiles\huynya\mods\sandevistan-1.21.1-1.0.0-ED2.jar`
+   - `F:\WORKSPACE\Sandeviston\sandevistan-1.21.1-1.0.0-ED3.jar`
+   - `F:\Astralrinth\profiles\huynya\mods\sandevistan-1.21.1-1.0.0-ED3.jar`
 3. Delete the Connector mapped-jar cache:
    `.cache\connector\sandevistan-*`
 4. Compute and report the SHA256 of the deployed jar.
