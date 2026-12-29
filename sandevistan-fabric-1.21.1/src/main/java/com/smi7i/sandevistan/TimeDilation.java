@@ -65,11 +65,11 @@ public final class TimeDilation {
    public static void tick(MinecraftServer server, List<ServerPlayer> active, List<ServerPlayer> psychosis) {
       USERS.clear();
 
-      for (ServerPlayer p : active) {
-         if (!psychosis.contains(p)) {
-            USERS.add(p);
-         }
-      }
+      // `active` already contains only players whose Sandevistan is genuinely running (plus real
+      // cyberpsychosis, which now runs the Sandevistan overclocked). Do not strip psychosis users
+      // here, otherwise the world never slows during a cyberpsychosis episode. The separate
+      // `psychosis` list is still broadcast for afterimage/HUD styling only.
+      USERS.addAll(active);
 
       counter++;
       stepTick = USERS.isEmpty() || counter % 20L == 0L;

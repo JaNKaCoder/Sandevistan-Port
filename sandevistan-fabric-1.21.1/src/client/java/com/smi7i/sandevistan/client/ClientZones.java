@@ -45,12 +45,14 @@ public final class ClientZones {
    private static void tick(Minecraft mc) {
       CENTERS.clear();
       if (mc.level != null && mc.player != null) {
-         if (ClientSandevistanState.active && !ClientSandevistanState.psychosis()) {
+         // Real cyberpsychosis runs Sandevistan forced-active, so the local player must create a
+         // slow-motion zone too (hack-induced psychosis has active=false and adds no center).
+         if (ClientSandevistanState.active) {
             CENTERS.add(mc.player.position());
          }
 
          for (int id : ACTIVE) {
-            if (id != mc.player.getId() && !PSYCHOSIS.contains(id)) {
+            if (id != mc.player.getId()) {
                Entity e = mc.level.getEntity(id);
                if (e != null) {
                   CENTERS.add(e.position());
