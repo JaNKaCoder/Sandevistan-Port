@@ -159,9 +159,11 @@ public final class MechShowdownClient {
          if (last == null || pos.distanceToSqr(last) >= 0.65 * 0.65) {
             CLONE_TRAIL_LAST.put(key, pos);
             int step = CLONE_TRAIL_STEP.merge(key, 1, Integer::sum) - 1;
-            // Smooth pastel rainbow along the trail (same soft spectrum as the anime Sandevistan).
-            int rgb = cloneRainbow(0.14F - step * 0.05F + i * 0.13F);
-            AfterimageRenderState state = cloneRenderState(mc, acp, pos, yaw, 1.0F, 1.0F, rgb);
+            // Same palette snapshot sequence as the player's own Sandevistan afterimages:
+            // consecutive trail copies advance the palette index by one, producing the exact
+            // same rainbow trail (and using the same real mech/skin textures) as the pilot.
+            AfterimageRenderState state = cloneRenderState(mc, acp, pos, yaw, 1.0F, 1.0F);
+            state.index = i * 4 + step;
             state.ownerEntityId = -10000 - p.getId() * 4 - i;
             SandevistanAfterimages.addExternal(state);
          }
@@ -174,7 +176,7 @@ public final class MechShowdownClient {
     * silhouette texture keeps the suit readable instead of letting only the pilot show.
     */
    private static AfterimageRenderState cloneRenderState(Minecraft mc, AbstractClientPlayer source, Vec3 pos,
-                                                         float yaw, float partial, float scale, int forcedRgb) {
+                                                         float yaw, float partial, float scale) {
       AfterimageRenderState state = SandevistanAfterimages.snapshot(mc, source, false);
       MechWornRenderer.GhostPose pose = MechWornRenderer.captureGhost(source, partial);
       state.mechGhost = new MechWornRenderer.GhostPose(pose.pose(), pose.climb(), yaw);
@@ -185,16 +187,10 @@ public final class MechShowdownClient {
       state.scale = scale;
       state.david = true;
       state.psychosis = false;
-      state.forcedRgb = forcedRgb;
-      state.brightMech = true;
+      state.forcedRgb = -1;
       state.headOnly = false;
+      state.solid = false;
       return state;
-   }
-
-   /** Soft pastel rainbow, matching the normal Sandevistan afterimage colours. */
-   private static int cloneRainbow(float hue) {
-      hue = (hue % 1.0F + 1.0F) % 1.0F;
-      return Mth.hsvToRgb(hue, 0.45F, 1.0F) & 0xFFFFFF;
    }
 
    private static void clearCloneTrail(Player p) {
@@ -446,15 +442,11 @@ public final class MechShowdownClient {
                }
 
                float yaw = cloneYaw(p, i, partial);
-               AfterimagePalette palette = SandevistanConfig.get().effectiveAfterimagePalette();
-               float startAlpha = palette == AfterimagePalette.ORIGINAL
-                  ? SandevistanAfterimages.START_ALPHA : SandevistanAfterimages.CURATED_ALPHA;
-               float hue = 0.14F - i * 0.08F - (p.tickCount + partial) * 0.004F;
-               int rgb = cloneRainbow(hue);
-               AfterimageRenderState g = cloneRenderState(mc, acp, cp, yaw, partial, 1.0F, rgb);
+               // Exact solid copy of the pilot (normal player model + exoskeleton, no tint).
+               AfterimageRenderState g = cloneRenderState(mc, acp, cp, yaw, partial, 1.0F);
                g.ownerEntityId = -10000 - p.getId() * 4 - i;
-               float pulse = startAlpha * 0.72F + 0.05F * Mth.sin((p.tickCount + partial) * 0.75F + i * 1.9F);
-               SandevistanAfterimages.renderGhostState(mc, buffers, camPos, g, partial, ARGB.color(pulse, rgb));
+               g.solid = true;
+               SandevistanAfterimages.renderGhostState(mc, buffers, camPos, g, partial, -1);
                drew = true;
             }
          }
@@ -499,7 +491,7 @@ public final class MechShowdownClient {
       base.headOnly = true;
       base.david = true;
       base.psychosis = false;
-      base.brightMech = false;
+      base.solid = false;
       base.forcedRgb = -1;
       base.ownerEntityId = -20000 - p.getId();
 
@@ -525,16 +517,10 @@ public final class MechShowdownClient {
 
             float spread = 0.20F + phase * 0.78F;
             float scale = 1.08F + phase * 0.34F;
+            // Straight radial flight along each of the four directions (no wave/splay wobble).
             double off = spread * distance;
             double sx = dirs[d][0] * off;
             double sy = dirs[d][1] * off;
-            if (d >= 2) {
-               // Slightly splay the vertical streams sideways with a travelling wave.
-               sx += (d == 2 ? 1.0 : -1.0) * (0.03 + phase * 0.22) * distance
-                  * Math.sin(phase * (float)Math.PI * 1.5F + lane * 0.4F);
-            } else {
-               sy += Math.sin(phase * (float)Math.PI * 2.0F + d * 1.4F + lane * 0.5F) * 0.04F * distance;
-            }
 
             // Keep the echoes a little in front of the chest so the lower stream stays visible.
             double behind = -(0.08 + phase * 0.16);

@@ -63,8 +63,8 @@ public class AfterimageRenderState {
     public int forcedRgb = -1;
     /** Scream echo: draw only the pilot head (no body, arms or legs). */
     public boolean headOnly;
-    /** Showdown clone: tint the brightened exoskeleton silhouette instead of the dark shell texture. */
-    public boolean brightMech;
+    /** Solid copy: render the normal player + exoskeleton (no ghost tint/translucency). */
+    public boolean solid;
     /** Worn exoskeleton snapshot; null for a pilot without a suit. */
     public MechWornRenderer.GhostPose mechGhost;
 }

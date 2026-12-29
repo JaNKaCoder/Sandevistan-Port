@@ -382,9 +382,12 @@ public class SandevistanAfterimages {
       dummy.setCustomName(null);
       dummy.setCustomNameVisible(false);
       dummy.setSharedFlagOnFire(false);
-      dummy.afterimageColor = argb;
+      boolean solid = state.solid;
+      int light = solid ? mc.getEntityRenderDispatcher().getPackedLightCoords(mc.player, partial) : FULL_BRIGHT;
+      dummy.afterimageColor = solid ? -1 : argb;
       dummy.mechGhost = state.mechGhost;
       dummy.headOnly = state.headOnly;
+      dummy.solid = solid;
       if (state.mechGhost != null) {
          PoseStack suitPose = new PoseStack();
          suitPose.translate(state.x - camPos.x, state.y - camPos.y, state.z - camPos.z);
@@ -392,19 +395,24 @@ public class SandevistanAfterimages {
          suitPose.mulPose(Axis.YP.rotationDegrees(180.0F - state.mechGhost.bodyYaw()));
          suitPose.scale(-1.0F, -1.0F, 1.0F);
          suitPose.scale(MechWornRenderer.PLAYER_RENDER_SCALE, MechWornRenderer.PLAYER_RENDER_SCALE, MechWornRenderer.PLAYER_RENDER_SCALE);
-         MechWornRenderer.submitGhost(suitPose, state.mechGhost, buffers, argb, state.brightMech);
+         if (solid) {
+            MechWornRenderer.submitSolid(suitPose, state.mechGhost, buffers, light);
+         } else {
+            MechWornRenderer.submitGhost(suitPose, state.mechGhost, buffers, argb);
+         }
       }
       EntityRenderer<? super RemotePlayer> renderer = mc.getEntityRenderDispatcher().getRenderer(dummy);
       PoseStack pose = new PoseStack();
       pose.translate(state.x - camPos.x, state.y - camPos.y, state.z - camPos.z);
       pose.scale(state.scale, state.scale, state.scale);
-      currentGhostTint = argb;
+      currentGhostTint = solid ? -1 : argb;
       try {
-         renderer.render(dummy, state.yRot, partial, pose, buffers, FULL_BRIGHT);
+         renderer.render(dummy, state.yRot, partial, pose, buffers, light);
       } finally {
          currentGhostTint = -1;
          dummy.mechGhost = null;
          dummy.headOnly = false;
+         dummy.solid = false;
          clearEquipment(dummy);
       }
    }
@@ -476,6 +484,8 @@ public class SandevistanAfterimages {
       public MechWornRenderer.GhostPose mechGhost;
       /** Scream afterimage: render the screaming head model only, without torso or limbs. */
       public boolean headOnly;
+      /** Solid copy: normal opaque player/exoskeleton render without ghost tint or translations. */
+      public boolean solid;
       /** True while this clone renders the local first-person torso (normal opaque skin, head hidden). */
       public boolean firstPersonBody;
 

@@ -34,7 +34,7 @@ public abstract class LivingEntityRendererGhostMixin<T extends LivingEntity, M e
     @Inject(method = "getRenderType", at = @At("HEAD"), cancellable = true)
     private void sandevistan$ghostRenderType(T entity, boolean visible, boolean translucent, boolean glowing,
                                              CallbackInfoReturnable<RenderType> cir) {
-        if (entity instanceof SandevistanAfterimages.GhostPlayer ghost && !ghost.firstPersonBody) {
+        if (entity instanceof SandevistanAfterimages.GhostPlayer ghost && !ghost.firstPersonBody && !ghost.solid) {
             cir.setReturnValue(SandevistanAfterimages.ghostRenderType(ghost));
         }
     }
@@ -63,7 +63,7 @@ public abstract class LivingEntityRendererGhostMixin<T extends LivingEntity, M e
     private void sandevistan$skipGhostLayers(RenderLayer<?, ?> layer, PoseStack poseStack, MultiBufferSource buffers,
                                              int light, Entity entity, float a, float b, float c, float d, float e,
                                              float f, Operation<Void> original) {
-        if (!(entity instanceof SandevistanAfterimages.GhostPlayer)) {
+        if (!(entity instanceof SandevistanAfterimages.GhostPlayer ghost) || ghost.solid) {
             original.call(layer, poseStack, buffers, light, entity, a, b, c, d, e, f);
         }
     }
