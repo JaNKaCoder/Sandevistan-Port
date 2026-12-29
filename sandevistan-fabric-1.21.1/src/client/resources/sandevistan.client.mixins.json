@@ -18,6 +18,7 @@
     "KeyMappingConflictMixin",
     "KeyboardInputMixin",
     "KiroshiEntityGlowMixin",
+    "LevelRendererSlowMotionMixin",
     "LivingEntityRendererCyberwareMixin",
     "LivingEntityRendererGhostMixin",
     "LocalPlayerMechMixin",
