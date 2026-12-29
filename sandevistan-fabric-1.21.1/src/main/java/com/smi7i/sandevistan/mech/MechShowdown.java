@@ -33,7 +33,7 @@ public final class MechShowdown {
    public static final int CONTACT_COOLDOWN = 10;
    private static final Map<UUID, Map<Integer, Integer>> HIT = new HashMap<>();
    public static final double CLONE_RANGE = 30.0;
-   public static final double CLONE_SPEED = 0.3;
+   public static final double CLONE_SPEED = 0.42;
    public static final double CLONE_TURN = 0.2;
    public static final double CLONE_HOVER = 0.0;
    private static final int CLONE_DELAY = 6;
@@ -183,9 +183,9 @@ public final class MechShowdown {
          Vec3 side = Vec3.directionFromRotation(0.0F, player.getYRot() + 90.0F);
          Vec3 pvel = player.getDeltaMovement();
          double playerSpeed = Math.sqrt(pvel.x * pvel.x + pvel.z * pvel.z);
-         // Clones shadow the pilot at just under the pilot's boosted speed instead of outpacing them.
-         double chaseSpeed = Mth.clamp(playerSpeed * 0.96, 0.16, CLONE_SPEED);
-         double followSpeed = Mth.clamp(playerSpeed * 0.93, 0.09, CLONE_SPEED);
+         // Clones must keep up with the boosted pilot and reach mobs quickly.
+         double chaseSpeed = Mth.clamp(playerSpeed * 1.12, 0.30, CLONE_SPEED);
+         double followSpeed = Mth.clamp(playerSpeed * 1.08, 0.24, CLONE_SPEED);
          double[] data = new double[cl.length * 4];
 
          for (int i = 0; i < cl.length; i++) {
@@ -211,7 +211,7 @@ public final class MechShowdown {
             if (target == null || --c.retarget <= 0) {
                target = nearestTarget(level, player, c.pos);
                c.targetId = target == null ? -1 : target.getId();
-               c.retarget = 10;
+               c.retarget = 6;
             }
 
             boolean chasing = target != null;
@@ -225,7 +225,7 @@ public final class MechShowdown {
                   target.hurtMarked = true;
                   MechManager.sound(level, target.position(), ModSounds.MECH_HIT1, 1.0F, 1.5F);
                   MechManager.sound(level, target.position(), ModSounds.BOOM_PUNCH, 0.9F, 1.35F);
-                  c.hitCooldown = 9;
+                  c.hitCooldown = 6;
                   c.targetId = -1;
                   c.retarget = 0;
                }
@@ -246,11 +246,11 @@ public final class MechShowdown {
                desired = desired.normalize().scale(chasing ? chaseSpeed : followSpeed);
             }
 
-            c.vel = c.vel.lerp(desired, chasing ? 0.24 : 0.16);
+            c.vel = c.vel.lerp(desired, chasing ? 0.42 : 0.32);
             Vec3 next = c.pos.add(c.vel.x, 0.0, c.vel.z);
             if (next.distanceToSqr(home) > 36.0 * 36.0) {
                Vec3 pull = home.subtract(c.pos);
-               pull = pull.lengthSqr() > 1.0E-4 ? pull.normalize().scale(Math.max(followSpeed, 0.22)) : Vec3.ZERO;
+               pull = pull.lengthSqr() > 1.0E-4 ? pull.normalize().scale(Math.max(followSpeed, 0.32)) : Vec3.ZERO;
                c.vel = c.vel.lerp(pull, 0.5);
                next = c.pos.add(c.vel.x, 0.0, c.vel.z);
             }

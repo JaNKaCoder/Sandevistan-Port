@@ -87,7 +87,7 @@ public abstract class PlayerModelMechMixin {
                     // Scream beat: the pilot snaps their head upward as the Sandevistan fires.
                     float snap = Mth.clamp((showdownAge - 242.0F) / 5.0F, 0.0F, 1.0F);
                     snap = snap * snap * (3.0F - 2.0F * snap);
-                    float shout = -1.12F + 0.05F * Mth.sin(ageInTicks * 19.0F);
+                    float shout = -0.84F + 0.05F * Mth.sin(ageInTicks * 19.0F);
                     self.head.xRot = Mth.lerp(snap, self.head.xRot, shout);
                     self.head.zRot += 0.07F * Mth.sin(ageInTicks * 13.0F) * snap;
                 }
@@ -131,7 +131,7 @@ public abstract class PlayerModelMechMixin {
             this.cloak.visible = false;
             self.head.visible = true;
             self.hat.visible = true;
-            self.head.xRot = -0.98F + 0.09F * Mth.sin(ageInTicks * 15.0F);
+            self.head.xRot = -0.72F + 0.09F * Mth.sin(ageInTicks * 15.0F);
             self.head.yRot = 0.06F * Mth.sin(ageInTicks * 9.0F);
             self.head.zRot = 0.07F * Mth.sin(ageInTicks * 11.0F + 1.3F);
         }

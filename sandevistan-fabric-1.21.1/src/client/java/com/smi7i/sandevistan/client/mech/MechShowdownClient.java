@@ -95,6 +95,7 @@ public final class MechShowdownClient {
    private static long genericStarted;
    private static final Map<Integer, double[][]> CLONES = new HashMap<>();
    private static final Map<Long, Vec3> CLONE_TRAIL_LAST = new HashMap<>();
+   private static final Map<Long, Integer> CLONE_TRAIL_COUNT = new HashMap<>();
    public static boolean lastDeathShowdown = true;
    private static Vec3 stage;
    private static final double STAGE_Y = 1000.0;
@@ -155,8 +156,11 @@ public final class MechShowdownClient {
          Vec3 last = CLONE_TRAIL_LAST.get(key);
          if (last == null || pos.distanceToSqr(last) >= 0.65 * 0.65) {
             CLONE_TRAIL_LAST.put(key, pos);
-            AfterimageRenderState state = cloneRenderState(mc, acp, pos, yaw, 1.0F, 1.0F,
-                  Mth.hsvToRgb(0.39F, 0.78F, 1.0F));
+            int step = CLONE_TRAIL_COUNT.merge(key, 1, Integer::sum) - 1;
+            // Rainbow trail like the anime Sandevistan afterimage: hue advances along the path.
+            float hue = ((step * 0.055F + i * 0.17F) % 1.0F + 1.0F) % 1.0F;
+            int rgb = Mth.hsvToRgb(hue, 0.84F, 1.0F);
+            AfterimageRenderState state = cloneRenderState(mc, acp, pos, yaw, 1.0F, 1.0F, rgb);
             state.ownerEntityId = -10000 - p.getId() * 4 - i;
             SandevistanAfterimages.addExternal(state);
          }
@@ -164,9 +168,9 @@ public final class MechShowdownClient {
    }
 
    /**
-    * Builds a green cyber-skeleton clone state. The exoskeleton pose is captured unconditionally
-    * (not gated on the player's attachment) and re-oriented to the clone's facing direction; the
-    * bright silhouette texture keeps the suit readable instead of letting only the pilot show.
+    * Builds a cyber-skeleton clone state. The exoskeleton pose is captured unconditionally (not
+    * gated on the player's attachment) and re-oriented to the clone's facing direction; the bright
+    * silhouette texture keeps the suit readable instead of letting only the pilot show.
     */
    private static AfterimageRenderState cloneRenderState(Minecraft mc, AbstractClientPlayer source, Vec3 pos,
                                                          float yaw, float partial, float scale, int forcedRgb) {
@@ -189,6 +193,8 @@ public final class MechShowdownClient {
       long keyBase = (long)p.getId() * 4L;
       CLONE_TRAIL_LAST.remove(keyBase);
       CLONE_TRAIL_LAST.remove(keyBase + 1L);
+      CLONE_TRAIL_COUNT.remove(keyBase);
+      CLONE_TRAIL_COUNT.remove(keyBase + 1L);
    }
 
    private static void applyClonePose(AfterimageRenderState state, float yaw) {
@@ -225,6 +231,7 @@ public final class MechShowdownClient {
          TRAIL.clear();
          CLONES.clear();
          CLONE_TRAIL_LAST.clear();
+         CLONE_TRAIL_COUNT.clear();
       });
    }
 
@@ -431,7 +438,9 @@ public final class MechShowdownClient {
                }
 
                float yaw = cloneYaw(p, i, partial);
-               int rgb = Mth.hsvToRgb(0.385F + i * 0.015F, 0.72F, 1.0F);
+               // Rainbow cycle so the clones themselves match the Sandevistan afterimage look.
+               float hue = ((p.tickCount + partial) * 0.012F + i * 0.5F) % 1.0F;
+               int rgb = Mth.hsvToRgb(hue, 0.82F, 1.0F);
                float pulse = 0.84F + 0.1F * Mth.sin((p.tickCount + partial) * 0.75F + i * 1.9F);
                AfterimageRenderState g = cloneRenderState(mc, acp, cp, yaw, partial, 1.0F, rgb);
                g.ownerEntityId = -10000 - p.getId() * 4 - i;
@@ -444,9 +453,9 @@ public final class MechShowdownClient {
    }
 
    /**
-    * Cyberpsychosis scream visualization: floating green afterimages of the pilot's screaming
-    * head radiate outwards in four directions (right, left, up, down), echoing the anime's
-    * green head collage. They expand from the face as the scream begins and fade with the beat.
+    * Cyberpsychosis scream visualization: floating rainbow afterimages of the pilot's screaming
+    * head radiate outwards in four directions (right, left, up, down). They expand from the face
+    * as the scream begins and fade with the beat.
     */
    private static boolean renderScreamAfterimages(
       Minecraft mc, AbstractClientPlayer p, MultiBufferSource buffers, Vec3 camPos, float partial, float a
@@ -517,7 +526,9 @@ public final class MechShowdownClient {
             base.z = at.z;
             base.tickCount = p.tickCount + d * 5 + layer * 9;
             float flicker = 0.82F + 0.18F * Mth.sin(ms * 0.021F + d * 2.3F + layer * 1.1F);
-            int rgb = Mth.hsvToRgb(0.385F + layer * 0.012F + d * 0.004F, 0.78F, 1.0F);
+            // Spectrum around the four directions: yellow/orange → cyan/green → violet/blue → pink/red.
+            float hue = (0.14F + d * 0.25F + layer * 0.045F) % 1.0F;
+            int rgb = Mth.hsvToRgb(hue, 0.9F, 1.0F);
             SandevistanAfterimages.renderGhostState(mc, buffers, camPos, base, partial, ARGB.color(alpha * flicker, rgb));
          }
       }
