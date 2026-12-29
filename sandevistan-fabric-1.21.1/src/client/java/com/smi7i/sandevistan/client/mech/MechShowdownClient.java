@@ -98,6 +98,7 @@ public final class MechShowdownClient {
    private static final Map<Integer, double[][]> CLONES = new HashMap<>();
    private static final Map<Long, Vec3> CLONE_TRAIL_LAST = new HashMap<>();
    private static final Map<Long, Integer> CLONE_TRAIL_STEP = new HashMap<>();
+   private static final Map<Long, CloneView> CLONE_VIEWS = new HashMap<>();
    public static boolean lastDeathShowdown = true;
    private static Vec3 stage;
    private static final double STAGE_Y = 1000.0;
@@ -199,6 +200,24 @@ public final class MechShowdownClient {
       CLONE_TRAIL_LAST.remove(keyBase + 1L);
       CLONE_TRAIL_STEP.remove(keyBase);
       CLONE_TRAIL_STEP.remove(keyBase + 1L);
+      CLONE_VIEWS.remove(keyBase);
+      CLONE_VIEWS.remove(keyBase + 1L);
+   }
+
+   private static final class CloneView {
+      double x;
+      double y;
+      double z;
+      float yaw;
+      long nanos;
+
+      CloneView(double x, double y, double z, float yaw, long nanos) {
+         this.x = x;
+         this.y = y;
+         this.z = z;
+         this.yaw = yaw;
+         this.nanos = nanos;
+      }
    }
 
    private static void applyClonePose(AfterimageRenderState state, float yaw) {
@@ -236,6 +255,7 @@ public final class MechShowdownClient {
          CLONES.clear();
          CLONE_TRAIL_LAST.clear();
          CLONE_TRAIL_STEP.clear();
+         CLONE_VIEWS.clear();
       });
    }
 
@@ -430,18 +450,47 @@ public final class MechShowdownClient {
             continue;
          }
 
-         if (p == mc.player && a >= 246.0F && a < 290.0F) {
+         if (p == mc.player && a >= 250.0F && a < 290.0F) {
             drew |= renderScreamAfterimages(mc, acp, buffers, camPos, partial, a);
          }
 
          if (a >= 300.0F && a < 600.0F && CLONES.containsKey(p.getId())) {
             for (int i = 0; i < 2; i++) {
-               Vec3 cp = clonePos(p, i, partial);
-               if (cp == null) {
+               Vec3 targetPos = clonePos(p, i, partial);
+               if (targetPos == null) {
                   continue;
                }
 
-               float yaw = cloneYaw(p, i, partial);
+               float targetYaw = cloneYaw(p, i, partial);
+               // Smooth the per-tick network snapshots over render frames: raw 20 Hz payloads
+               // with slight arrival jitter made solid clones vibrate while moving/kicked.
+               long key = (long)p.getId() * 4L + i;
+               long now = System.nanoTime();
+               CloneView view = CLONE_VIEWS.get(key);
+               if (view == null) {
+                  view = new CloneView(targetPos.x, targetPos.y, targetPos.z, targetYaw, now);
+                  CLONE_VIEWS.put(key, view);
+               } else {
+                  double dt = Mth.clamp((now - view.nanos) / 1.0E9, 0.0, 0.05);
+                  view.nanos = now;
+                  double dx = targetPos.x - view.x;
+                  double dy = targetPos.y - view.y;
+                  double dz = targetPos.z - view.z;
+                  if (dx * dx + dy * dy + dz * dz > 36.0) {
+                     view.x = targetPos.x;
+                     view.y = targetPos.y;
+                     view.z = targetPos.z;
+                     view.yaw = targetYaw;
+                  } else {
+                     float k = dt <= 0.0 ? 1.0F : (float)(1.0 - Math.exp(-dt * 28.0));
+                     view.x += dx * k;
+                     view.y += dy * k;
+                     view.z += dz * k;
+                     view.yaw = Mth.rotLerp(k, view.yaw, targetYaw);
+                  }
+               }
+               Vec3 cp = new Vec3(view.x, view.y, view.z);
+               float yaw = view.yaw;
                // Exact solid copy of the pilot (normal player model + exoskeleton, no tint).
                AfterimageRenderState g = cloneRenderState(mc, acp, cp, yaw, partial, 1.0F);
                g.ownerEntityId = -10000 - p.getId() * 4 - i;
@@ -462,7 +511,8 @@ public final class MechShowdownClient {
    private static boolean renderScreamAfterimages(
       Minecraft mc, AbstractClientPlayer p, MultiBufferSource buffers, Vec3 camPos, float partial, float a
    ) {
-      float fade = Mth.clamp((a - 246.0F) / 5.0F, 0.0F, 1.0F) * Mth.clamp((286.0F - a) / 9.0F, 0.0F, 1.0F);
+      // Only start once the scream beat begins (a == 250), not during the lead-up.
+      float fade = Mth.clamp((a - 250.0F) / 4.0F, 0.0F, 1.0F) * Mth.clamp((286.0F - a) / 9.0F, 0.0F, 1.0F);
       if (fade <= 0.01F) {
          return false;
       }
@@ -496,7 +546,7 @@ public final class MechShowdownClient {
       base.ownerEntityId = -20000 - p.getId();
 
       long ms = Util.getMillis();
-      float screamAge = a - 246.0F;
+      float screamAge = a - 250.0F;
       double[][] dirs = new double[][]{{1.0, 0.0}, {-1.0, 0.0}, {0.0, 1.0}, {0.0, -1.0}};
       // Head centre height of the standalone player model (0.9375 * (1.501 + 0.25)).
       double headCentre = 1.6416D;

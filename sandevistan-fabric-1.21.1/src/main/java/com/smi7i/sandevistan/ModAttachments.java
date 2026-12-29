@@ -129,7 +129,8 @@ public class ModAttachments {
    );
    public static final AttachmentType<Long> MECH_SHOWDOWN_START = AttachmentRegistry.create(
       ResourceLocation.fromNamespaceAndPath("sandevistan", "mech_showdown_start"),
-      builder -> builder.initializer(() -> 0L).syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all())
+      builder -> builder.initializer(() -> 0L).persistent(Codec.LONG)
+         .syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all())
    );
    public static final AttachmentType<Boolean> MECH_SHOWDOWN_DONE = AttachmentRegistry.create(
       ResourceLocation.fromNamespaceAndPath("sandevistan", "mech_showdown_done"),

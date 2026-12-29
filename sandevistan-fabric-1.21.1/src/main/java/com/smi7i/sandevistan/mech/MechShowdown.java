@@ -47,6 +47,14 @@ public final class MechShowdown {
       PayloadTypeRegistry.playC2S().register(ShowdownPayload.TYPE, ShowdownPayload.CODEC);
       PayloadTypeRegistry.playS2C().register(ShowdownClonesPayload.TYPE, ShowdownClonesPayload.CODEC);
       ServerPlayNetworking.registerGlobalReceiver(ShowdownPayload.TYPE, (payload, context) -> start(context.player()));
+      net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+         if (entity instanceof ServerPlayer p) {
+            Long s = (Long)p.getAttached(ModAttachments.MECH_SHOWDOWN_START);
+            if (s != null && s > 0L) {
+               p.setAttached(ModAttachments.MECH_SHOWDOWN_START, 0L);
+            }
+         }
+      });
    }
 
    public static long age(Player player) {
@@ -99,7 +107,17 @@ public final class MechShowdown {
    }
 
    static void tick(ServerPlayer player) {
+      long s = (Long)player.getAttachedOrElse(ModAttachments.MECH_SHOWDOWN_START, 0L);
       long a = age(player);
+      if (s > 0L && a < 0L) {
+         // Persisted showdown timestamp from another world/save whose game time is behind:
+         // the scripted death is still owed, so finish it instead of letting the player escape.
+         player.setAttached(ModAttachments.MECH_SHOWDOWN_START, 0L);
+         if (player.isAlive()) {
+            player.kill();
+         }
+         return;
+      }
       if (a >= 0L) {
          player.fallDistance = 0.0F;
          if (a == 260L) {
@@ -142,6 +160,10 @@ public final class MechShowdown {
             CLONES.remove(player.getUUID());
             if (player.isAlive()) {
                player.kill();
+            } else {
+               // Clear the persisted deadline once the scripted death has happened so the
+               // respawned player does not immediately die again.
+               player.setAttached(ModAttachments.MECH_SHOWDOWN_START, 0L);
             }
          } else {
             if (!ModAttachments.hasMech(player) || !player.isAlive()) {
@@ -273,13 +295,18 @@ public final class MechShowdown {
                   }
                }
             } else {
-               // No mobs nearby: shadow the owner instead of wandering randomly.
+               // No mobs nearby: shadow the owner with a proportional arrival so there is no
+               // start/stop oscillation around the formation point.
                Vec3 follow = home.add(side.scale(i == 0 ? 2.2 : -2.2));
                desired = follow.subtract(c.pos);
-               if (desired.lengthSqr() < 0.25) {
-                  desired = Vec3.ZERO;
-               } else if (desired.lengthSqr() > 1.0E-4) {
+               double followDist = desired.length();
+               if (followDist > 1.0E-4) {
                   lookYaw = (float)Math.toDegrees(Math.atan2(-desired.x, desired.z));
+                  if (followDist < 0.65) {
+                     desired = desired.scale(followDist / 0.65);
+                  }
+               } else {
+                  desired = Vec3.ZERO;
                }
             }
 
