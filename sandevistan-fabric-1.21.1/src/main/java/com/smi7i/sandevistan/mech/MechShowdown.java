@@ -115,6 +115,7 @@ public final class MechShowdown {
             for (int i = 0; i < 2; i++) {
                cl[i] = new MechShowdown.Clone();
                cl[i].pos = player.position().add(side.scale(i == 0 ? 2.5 : -2.5));
+               cl[i].yaw = player.getYRot();
             }
 
             CLONES.put(player.getUUID(), cl);
@@ -193,6 +194,9 @@ public final class MechShowdown {
             if (c.hitCooldown > 0) {
                c.hitCooldown--;
             }
+            if (c.ignoreTicks > 0) {
+               c.ignoreTicks--;
+            }
 
             LivingEntity target = null;
             if (c.targetId >= 0) {
@@ -201,26 +205,43 @@ public final class MechShowdown {
                   && le != player
                   && le.isAlive()
                   && !le.isSpectator()
-                  && le.distanceToSqr(c.pos) <= 36.0 * 36.0) {
+                  && horizontalDistSqr(le, c.pos) <= 36.0 * 36.0
+                  && Math.abs(le.getY() - c.pos.y) <= 3.5) {
                   target = le;
                } else {
                   c.targetId = -1;
+                  c.chaseTicks = 0;
                }
             }
 
             if (target == null || --c.retarget <= 0) {
-               target = nearestTarget(level, player, c.pos);
-               c.targetId = target == null ? -1 : target.getId();
+               LivingEntity next = nearestTarget(level, player, c.pos, c.ignoreId, c.ignoreTicks > 0);
+               int nextId = next == null ? -1 : next.getId();
+               if (nextId != c.targetId) {
+                  c.chaseTicks = 0;
+               }
+               target = next;
+               c.targetId = nextId;
                c.retarget = 6;
             }
 
-            boolean chasing = target != null;
             Vec3 desired;
+            float lookYaw = Float.NaN;
             if (target != null) {
-               Vec3 aim = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
-               if (c.hitCooldown <= 0 && c.pos.distanceTo(aim) < 1.9) {
+               double dx = target.getX() - c.pos.x;
+               double dz = target.getZ() - c.pos.z;
+               double hdistSqr = dx * dx + dz * dz;
+               double reach = 1.5 + target.getBbWidth() * 0.65;
+               boolean inReach = hdistSqr <= reach * reach && Math.abs(target.getY() - c.pos.y) <= 3.0;
+               if (hdistSqr > 1.0E-4) {
+                  lookYaw = (float)Math.toDegrees(Math.atan2(-dx, dz));
+               }
+
+               if (inReach && c.hitCooldown <= 0) {
                   target.hurt(player.damageSources().playerAttack(player), MechManager.quarter(target));
-                  Vec3 push = c.vel.lengthSqr() > 1.0E-4 ? c.vel.normalize() : target.position().subtract(c.pos).normalize();
+                  Vec3 push = c.vel.lengthSqr() > 1.0E-4
+                     ? c.vel.normalize()
+                     : (hdistSqr > 1.0E-4 ? new Vec3(dx / Math.sqrt(hdistSqr), 0.0, dz / Math.sqrt(hdistSqr)) : Vec3.ZERO);
                   target.push(push.x * 0.9, 0.35, push.z * 0.9);
                   target.hurtMarked = true;
                   MechManager.sound(level, target.position(), ModSounds.MECH_HIT1, 1.0F, 1.5F);
@@ -228,25 +249,48 @@ public final class MechShowdown {
                   c.hitCooldown = 6;
                   c.targetId = -1;
                   c.retarget = 0;
+                  c.chaseTicks = 0;
+                  c.vel = c.vel.scale(0.25);
+                  desired = Vec3.ZERO;
+               } else if (inReach) {
+                  // Park at reach facing the target while the hit cooldown ticks; do not orbit
+                  // through the mob (that was the twitching when a target stayed just out of 3D reach).
+                  desired = Vec3.ZERO;
+                  c.chaseTicks = 0;
+               } else {
+                  desired = new Vec3(dx, 0.0, dz);
+                  c.chaseTicks++;
+                  if (c.chaseTicks > 70) {
+                     // Unreachable target (flying, walled off, etc.): ignore it for a moment and
+                     // go back to shadowing the pilot instead of vibrating in place.
+                     c.ignoreId = target.getId();
+                     c.ignoreTicks = 40;
+                     c.targetId = -1;
+                     c.retarget = 0;
+                     c.chaseTicks = 0;
+                     target = null;
+                     desired = Vec3.ZERO;
+                  }
                }
-
-               desired = aim.subtract(c.pos);
             } else {
                // No mobs nearby: shadow the owner instead of wandering randomly.
                Vec3 follow = home.add(side.scale(i == 0 ? 2.2 : -2.2));
                desired = follow.subtract(c.pos);
                if (desired.lengthSqr() < 0.25) {
                   desired = Vec3.ZERO;
+               } else if (desired.lengthSqr() > 1.0E-4) {
+                  lookYaw = (float)Math.toDegrees(Math.atan2(-desired.x, desired.z));
                }
             }
 
+            boolean chasing = target != null;
             desired = new Vec3(desired.x, 0.0, desired.z);
             if (desired.lengthSqr() > 1.0E-6) {
-               // Match the player's boosted running speed rather than outpacing the pilot.
                desired = desired.normalize().scale(chasing ? chaseSpeed : followSpeed);
             }
 
-            c.vel = c.vel.lerp(desired, chasing ? 0.42 : 0.32);
+            double accel = desired.lengthSqr() < 1.0E-6 ? 0.45 : (chasing ? 0.42 : 0.32);
+            c.vel = c.vel.lerp(desired, accel);
             Vec3 next = c.pos.add(c.vel.x, 0.0, c.vel.z);
             if (next.distanceToSqr(home) > 36.0 * 36.0) {
                Vec3 pull = home.subtract(c.pos);
@@ -258,10 +302,13 @@ public final class MechShowdown {
             int gy = level.getHeight(Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(next.x), Mth.floor(next.z));
             double y = Math.abs(gy - c.pos.y) > 3.0 ? gy : c.pos.y + (gy - c.pos.y) * 0.5;
             c.pos = new Vec3(next.x, y, next.z);
+            if (!Float.isNaN(lookYaw)) {
+               c.yaw = Mth.rotLerp(0.4F, c.yaw, lookYaw);
+            }
             data[i * 4] = c.pos.x;
             data[i * 4 + 1] = c.pos.y;
             data[i * 4 + 2] = c.pos.z;
-            data[i * 4 + 3] = c.vel.lengthSqr() > 1.0E-4 ? Math.toDegrees(Math.atan2(-c.vel.x, c.vel.z)) : player.getYRot();
+            data[i * 4 + 3] = c.yaw;
          }
 
          ShowdownClonesPayload payload = new ShowdownClonesPayload(player.getId(), data);
@@ -272,17 +319,29 @@ public final class MechShowdown {
       }
    }
 
+   private static double horizontalDistSqr(Entity a, Vec3 b) {
+      double dx = a.getX() - b.x;
+      double dz = a.getZ() - b.z;
+      return dx * dx + dz * dz;
+   }
+
    @Nullable
-   private static LivingEntity nearestTarget(ServerLevel level, ServerPlayer owner, Vec3 from) {
+   private static LivingEntity nearestTarget(ServerLevel level, ServerPlayer owner, Vec3 from, int ignoreId, boolean ignoring) {
       double range = 30.0;
-      Vec3 center = from.add(0.0, 1.0, 0.0);
+      Vec3 center = from.add(0.0, 0.5, 0.0);
       LivingEntity best = null;
       double bestDistance = range * range;
 
       for (LivingEntity candidate : level.getEntitiesOfClass(
          LivingEntity.class,
          owner.getBoundingBox().inflate(range, 8.0, range),
-         ex -> ex != owner && !(ex instanceof Player) && !(ex instanceof ArmorStand) && ex.isAlive() && !ex.isSpectator()
+         ex -> ex != owner
+            && !(ex instanceof Player)
+            && !(ex instanceof ArmorStand)
+            && ex.isAlive()
+            && !ex.isSpectator()
+            && Math.abs(ex.getY() - from.y) <= 3.5
+            && !(ignoring && ex.getId() == ignoreId)
       )) {
          double distance = candidate.distanceToSqr(center);
          if (distance <= bestDistance) {
@@ -297,8 +356,12 @@ public final class MechShowdown {
    private static final class Clone {
       Vec3 pos;
       Vec3 vel = Vec3.ZERO;
+      float yaw;
       int targetId = -1;
       int retarget;
       int hitCooldown;
+      int chaseTicks;
+      int ignoreId = -1;
+      int ignoreTicks;
    }
 }
