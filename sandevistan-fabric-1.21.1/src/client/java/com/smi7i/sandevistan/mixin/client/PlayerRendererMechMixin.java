@@ -45,7 +45,7 @@ public abstract class PlayerRendererMechMixin {
     @Inject(method = "setupRotations(Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V",
             at = @At("TAIL"))
     private void sandevistan$psychosisDeathFall(AbstractClientPlayer player, PoseStack poseStack, float ageInTicks,
-                                                float rotationYaw, float partialTicks, CallbackInfo ci) {
+                                                float rotationYaw, float partialTicks, float scale, CallbackInfo ci) {
         float t = PsychosisDeathClient.ageSeconds(player, partialTicks);
         if (t < 0.0F) {
             return;
