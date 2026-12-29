@@ -97,6 +97,7 @@ public final class MechShowdownClient {
    private static long genericStarted;
    private static final Map<Integer, double[][]> CLONES = new HashMap<>();
    private static final Map<Long, Vec3> CLONE_TRAIL_LAST = new HashMap<>();
+   private static final Map<Long, Integer> CLONE_TRAIL_STEP = new HashMap<>();
    public static boolean lastDeathShowdown = true;
    private static Vec3 stage;
    private static final double STAGE_Y = 1000.0;
@@ -157,9 +158,10 @@ public final class MechShowdownClient {
          Vec3 last = CLONE_TRAIL_LAST.get(key);
          if (last == null || pos.distanceToSqr(last) >= 0.65 * 0.65) {
             CLONE_TRAIL_LAST.put(key, pos);
-            // The snapshot index keeps increasing, so the configured Sandevistan palette
-            // (rainbow by default) cycles along the trail exactly like a normal afterimage.
-            AfterimageRenderState state = cloneRenderState(mc, acp, pos, yaw, 1.0F, 1.0F);
+            int step = CLONE_TRAIL_STEP.merge(key, 1, Integer::sum) - 1;
+            // Smooth pastel rainbow along the trail (same soft spectrum as the anime Sandevistan).
+            int rgb = cloneRainbow(0.14F - step * 0.05F + i * 0.13F);
+            AfterimageRenderState state = cloneRenderState(mc, acp, pos, yaw, 1.0F, 1.0F, rgb);
             state.ownerEntityId = -10000 - p.getId() * 4 - i;
             SandevistanAfterimages.addExternal(state);
          }
@@ -172,7 +174,7 @@ public final class MechShowdownClient {
     * silhouette texture keeps the suit readable instead of letting only the pilot show.
     */
    private static AfterimageRenderState cloneRenderState(Minecraft mc, AbstractClientPlayer source, Vec3 pos,
-                                                         float yaw, float partial, float scale) {
+                                                         float yaw, float partial, float scale, int forcedRgb) {
       AfterimageRenderState state = SandevistanAfterimages.snapshot(mc, source, false);
       MechWornRenderer.GhostPose pose = MechWornRenderer.captureGhost(source, partial);
       state.mechGhost = new MechWornRenderer.GhostPose(pose.pose(), pose.climb(), yaw);
@@ -183,16 +185,24 @@ public final class MechShowdownClient {
       state.scale = scale;
       state.david = true;
       state.psychosis = false;
-      state.forcedRgb = -1;
+      state.forcedRgb = forcedRgb;
       state.brightMech = true;
       state.headOnly = false;
       return state;
+   }
+
+   /** Soft pastel rainbow, matching the normal Sandevistan afterimage colours. */
+   private static int cloneRainbow(float hue) {
+      hue = (hue % 1.0F + 1.0F) % 1.0F;
+      return Mth.hsvToRgb(hue, 0.45F, 1.0F) & 0xFFFFFF;
    }
 
    private static void clearCloneTrail(Player p) {
       long keyBase = (long)p.getId() * 4L;
       CLONE_TRAIL_LAST.remove(keyBase);
       CLONE_TRAIL_LAST.remove(keyBase + 1L);
+      CLONE_TRAIL_STEP.remove(keyBase);
+      CLONE_TRAIL_STEP.remove(keyBase + 1L);
    }
 
    private static void applyClonePose(AfterimageRenderState state, float yaw) {
@@ -229,6 +239,7 @@ public final class MechShowdownClient {
          TRAIL.clear();
          CLONES.clear();
          CLONE_TRAIL_LAST.clear();
+         CLONE_TRAIL_STEP.clear();
       });
    }
 
@@ -438,11 +449,11 @@ public final class MechShowdownClient {
                AfterimagePalette palette = SandevistanConfig.get().effectiveAfterimagePalette();
                float startAlpha = palette == AfterimagePalette.ORIGINAL
                   ? SandevistanAfterimages.START_ALPHA : SandevistanAfterimages.CURATED_ALPHA;
-               AfterimageRenderState g = cloneRenderState(mc, acp, cp, yaw, partial, 1.0F);
+               float hue = 0.14F - i * 0.08F - (p.tickCount + partial) * 0.004F;
+               int rgb = cloneRainbow(hue);
+               AfterimageRenderState g = cloneRenderState(mc, acp, cp, yaw, partial, 1.0F, rgb);
                g.ownerEntityId = -10000 - p.getId() * 4 - i;
-               g.index = (int)((p.tickCount + partial) * 0.35F) + i * 6;
-               int rgb = palette.rgbFor(g);
-               float pulse = startAlpha * 0.85F + 0.06F * Mth.sin((p.tickCount + partial) * 0.75F + i * 1.9F);
+               float pulse = startAlpha * 0.72F + 0.05F * Mth.sin((p.tickCount + partial) * 0.75F + i * 1.9F);
                SandevistanAfterimages.renderGhostState(mc, buffers, camPos, g, partial, ARGB.color(pulse, rgb));
                drew = true;
             }
@@ -497,32 +508,32 @@ public final class MechShowdownClient {
       double[][] dirs = new double[][]{{1.0, 0.0}, {-1.0, 0.0}, {0.0, 1.0}, {0.0, -1.0}};
       // Head centre height of the standalone player model (0.9375 * (1.501 + 0.25)).
       double headCentre = 1.6416D;
-      int lanes = 4;
+      int lanes = 12;
 
       // Continuous outward streams: each lane cycles from the head to the edge of the view and
-      // fades at both ends, so the echoes visibly flow away in all four directions.
+      // fades at both ends, so the echoes visibly flow away in all four directions. Twelve lanes
+      // per direction give roughly three times the density of the previous four-lane version.
       for (int d = 0; d < 4; d++) {
          for (int lane = 0; lane < lanes; lane++) {
             float phase = (screamAge * 0.07F + lane / (float)lanes + d * 0.13F) % 1.0F;
             float alphaIn = Mth.clamp(phase / 0.12F, 0.0F, 1.0F);
             float alphaOut = Mth.clamp((1.0F - phase) / 0.38F, 0.0F, 1.0F);
-            float alpha = startAlpha * 0.82F * alphaIn * alphaOut * fade;
+            float alpha = startAlpha * 0.55F * alphaIn * alphaOut * fade;
             if (alpha <= 0.01F) {
                continue;
             }
 
             float spread = 0.20F + phase * 0.78F;
             float scale = 1.08F + phase * 0.34F;
-            float wobble = Mth.sin(ms * 0.013F + d * 1.9F + phase * 5.0F) * 0.035F;
-            double off = (spread + wobble) * distance;
+            double off = spread * distance;
             double sx = dirs[d][0] * off;
             double sy = dirs[d][1] * off;
             if (d >= 2) {
                // Slightly splay the vertical streams sideways with a travelling wave.
                sx += (d == 2 ? 1.0 : -1.0) * (0.03 + phase * 0.22) * distance
-                  * Math.sin(phase * (float)Math.PI * 1.5F + lane * 0.8F);
+                  * Math.sin(phase * (float)Math.PI * 1.5F + lane * 0.4F);
             } else {
-               sy += Math.sin(phase * (float)Math.PI * 2.0F + d * 1.4F + lane) * 0.05F * distance;
+               sy += Math.sin(phase * (float)Math.PI * 2.0F + d * 1.4F + lane * 0.5F) * 0.04F * distance;
             }
 
             // Keep the echoes a little in front of the chest so the lower stream stays visible.
@@ -538,9 +549,9 @@ public final class MechShowdownClient {
             base.x = at.x;
             base.y = at.y - headCentre * scale;
             base.z = at.z;
-            base.tickCount = p.tickCount + d * 5 + lane * 7;
-            base.index = d * 4 + lane;
-            float flicker = 0.86F + 0.14F * Mth.sin(ms * 0.021F + d * 2.3F + lane * 1.1F);
+            base.tickCount = p.tickCount;
+            base.index = d * lanes + lane;
+            float flicker = 0.88F + 0.12F * Mth.sin(ms * 0.02F + d * 2.3F + lane * 0.6F);
             int rgb = palette.rgbFor(base);
             SandevistanAfterimages.renderGhostState(mc, buffers, camPos, base, partial, ARGB.color(alpha * flicker, rgb));
          }
