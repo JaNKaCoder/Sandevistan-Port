@@ -74,7 +74,7 @@ public final class GorillaArmsRenderer {
     private static float computeGlow(float chargeRatio, float impactPulse, boolean afterimage, float afterimageAlpha) {
         float time = (float)System.currentTimeMillis() / 1000.0F;
         float pulse = chargeRatio >= 0.99F ? 0.78F + 0.22F * Mth.sin(time * 18.0F) : 0.9F + 0.1F * Mth.sin(time * 6.5F);
-        float base = (0.65F + 2.35F * chargeRatio + 1.15F * impactPulse) * pulse;
+        float base = (0.10F + 1.60F * chargeRatio + 0.85F * impactPulse) * pulse;
         float cfg = SandevistanConfig.get().glowStrength;
         return afterimage ? base * afterimageAlpha * 1.4F * cfg : base * cfg;
     }

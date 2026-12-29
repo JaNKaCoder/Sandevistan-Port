@@ -154,7 +154,7 @@ public final class PlsArmsRenderer {
     private static float computeGlow(float deploy, float charge, float recoil, boolean afterimage, float afterimageAlpha) {
         float time = (float)System.currentTimeMillis() / 1000.0F;
         float pulse = charge >= 0.99F ? 0.76F + 0.24F * Mth.sin(time * 18.0F) : 0.9F + 0.1F * Mth.sin(time * 6.0F);
-        float base = (0.55F + 0.45F * deploy + 1.95F * charge + 1.15F * recoil) * pulse;
+        float base = (0.08F + 0.32F * deploy + 1.35F * charge + 0.80F * recoil) * pulse;
         float cfg = SandevistanConfig.get().glowStrength;
         return afterimage ? base * afterimageAlpha * 1.35F * cfg : base * cfg;
     }

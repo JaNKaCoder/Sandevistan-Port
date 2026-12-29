@@ -209,7 +209,7 @@ public final class MantisBladesClient {
          }
 
          boolean hasImplant = MantisBladesServer.hasMantisBlades(player);
-         boolean lockedInput = mc.screen != null || ModAttachments.hasMech(player) || ClientSandevistanState.psychosis() || PlayerFreeze.frozen();
+         boolean lockedInput = mc.screen != null || ModAttachments.hasMech(player) || ClientSandevistanState.psychosis() || PsychosisDeathClient.dying(player) || PlayerFreeze.frozen();
          boolean toggleDown = TOGGLE_KEY != null && TOGGLE_KEY.isDown() && !lockedInput;
          if (toggleDown && !prevToggleDown && hasImplant && !player.isSpectator()) {
             ClientPlayNetworking.send(new MantisTogglePayload());

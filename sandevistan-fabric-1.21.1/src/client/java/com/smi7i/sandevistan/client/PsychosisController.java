@@ -1,5 +1,6 @@
 package com.smi7i.sandevistan.client;
 
+import com.smi7i.sandevistan.ActionPayload;
 import com.smi7i.sandevistan.CyberdeckServer;
 import com.smi7i.sandevistan.CyberdeckTier;
 import com.smi7i.sandevistan.FortifiedAnklesServer;
@@ -17,6 +18,10 @@ import com.smi7i.sandevistan.ModAttachments;
 import com.smi7i.sandevistan.MonowireAttackPayload;
 import com.smi7i.sandevistan.MonowireServer;
 import com.smi7i.sandevistan.MonowireTogglePayload;
+import com.smi7i.sandevistan.PlsFirePayload;
+import com.smi7i.sandevistan.PlsServer;
+import com.smi7i.sandevistan.PlsTogglePayload;
+import com.smi7i.sandevistan.PlsVariant;
 import com.smi7i.sandevistan.QuickhackType;
 import com.smi7i.sandevistan.QuickhackUploadPayload;
 import com.smi7i.sandevistan.SandevistanManager;
@@ -28,6 +33,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.Disconnect;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -98,6 +104,10 @@ public final class PsychosisController {
    private static int quickhackCd = 0;
    private static int legDashCd = 0;
    private static int legJumpCd = 0;
+   private static int plsFireCd = 0;
+   private static int plsToggleCd = 0;
+   private static int sandevistanCd = 0;
+   private static CameraType previousCamera;
    static AfterimageRenderState hallucination;
    private static Vec3 hallucinationPos;
 
@@ -111,7 +121,7 @@ public final class PsychosisController {
 
    public static boolean isControlling() {
       LocalPlayer p = Minecraft.getInstance().player;
-      return ClientSandevistanState.psychosis() && p != null && p.isAlive();
+      return ClientSandevistanState.psychosis() && p != null && p.isAlive() && !PsychosisDeathClient.dying(p);
    }
 
    private static boolean hasSandevistan(Player p) {
@@ -138,15 +148,22 @@ public final class PsychosisController {
    }
 
    public static void swallowKeyPresses() {
-      for (KeyMapping key : Minecraft.getInstance().options.keyMappings) {
+      Minecraft mc = Minecraft.getInstance();
+      for (KeyMapping key : mc.options.keyMappings) {
          while (key.consumeClick()) {
          }
+      }
+      while (mc.options.keyTogglePerspective.consumeClick()) {
       }
    }
 
    private static void stop() {
       if (gorillaChargingSent && Minecraft.getInstance().getConnection() != null) {
          ClientPlayNetworking.send(new GorillaChargePayload(false));
+      }
+      if (previousCamera != null) {
+         Minecraft.getInstance().options.setCameraType(previousCamera);
+         previousCamera = null;
       }
 
       wasControlling = false;
@@ -173,6 +190,9 @@ public final class PsychosisController {
       quickhackCd = 0;
       gorillaSlamCd = 0;
       gorillaChargingSent = false;
+      plsFireCd = 0;
+      plsToggleCd = 0;
+      sandevistanCd = 0;
    }
 
    private static void tick(Minecraft mc) {
@@ -180,6 +200,8 @@ public final class PsychosisController {
       if (isControlling() && mc.level != null && player != null) {
          if (!wasControlling) {
             wasControlling = true;
+            previousCamera = mc.options.getCameraType();
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
             desiredYaw = player.getYRot();
             desiredPitch = player.getXRot();
             mode = PsychosisController.Mode.STARE;
@@ -192,6 +214,12 @@ public final class PsychosisController {
             quickhackCd = 18;
             legDashCd = 22;
             legJumpCd = 30;
+            plsFireCd = 8;
+            plsToggleCd = 2;
+            sandevistanCd = 2;
+         }
+         if (mc.options.getCameraType() != CameraType.FIRST_PERSON) {
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
          }
 
          if (toggleAttemptCd > 0) {
@@ -224,6 +252,18 @@ public final class PsychosisController {
 
          if (legJumpCd > 0) {
             legJumpCd--;
+         }
+
+         if (plsFireCd > 0) {
+            plsFireCd--;
+         }
+
+         if (plsToggleCd > 0) {
+            plsToggleCd--;
+         }
+
+         if (sandevistanCd > 0) {
+            sandevistanCd--;
          }
 
          jump = false;
@@ -326,6 +366,8 @@ public final class PsychosisController {
       float facing = Math.abs(Mth.wrapDegrees(desiredYaw - player.getYRot()));
       useLegImplants(player, dist, facing);
       useCyberdeckImplant(player, dist, facing);
+      useSandevistan(player);
+      usePlsImplant(player, dist, facing);
       if (!useArmImplants(mc, player, dist, facing)) {
          if (dist <= 2.8 && facing < 40.0F && player.getAttackStrengthScale(0.5F) >= attackThreshold) {
             mc.gameMode.attack(player, target);
@@ -397,6 +439,42 @@ public final class PsychosisController {
                }
             }
          }
+      }
+   }
+
+   private static void useSandevistan(LocalPlayer player) {
+      if (sandevistanCd > 0 || ModAttachments.hasMech(player) || !hasSandevistan(player)) {
+         return;
+      }
+      if (!ClientSandevistanState.active) {
+         ClientPlayNetworking.send(new ActionPayload(0));
+         sandevistanCd = 20;
+      }
+   }
+
+   private static void usePlsImplant(LocalPlayer player, double dist, float facing) {
+      if (ModAttachments.hasMech(player)) {
+         return;
+      }
+      PlsVariant variant = PlsServer.getVariant(player);
+      if (variant == null) {
+         return;
+      }
+      if (!PlsServer.isDeployed(player)) {
+         if (plsToggleCd <= 0) {
+            ClientPlayNetworking.send(new PlsTogglePayload());
+            plsToggleCd = 14;
+         }
+         return;
+      }
+      if (plsFireCd > 0 || facing > 38.0F || dist < 3.6 || dist > 30.0) {
+         return;
+      }
+      boolean charged = dist > 9.0 || ClientSandevistanState.active && dist > 5.0;
+      if (PlsClient.getCharges() > 0 || player.getAbilities().instabuild) {
+         ClientPlayNetworking.send(new PlsFirePayload(charged));
+         player.swing(InteractionHand.MAIN_HAND);
+         plsFireCd = charged ? 26 : 18;
       }
    }
 

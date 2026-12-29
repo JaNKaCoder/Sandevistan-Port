@@ -1,6 +1,7 @@
 package com.smi7i.sandevistan.mixin.client;
 
 import com.smi7i.sandevistan.ModAttachments;
+import com.smi7i.sandevistan.client.PsychosisDeathClient;
 import com.smi7i.sandevistan.client.PsychosisSoul;
 import com.smi7i.sandevistan.client.mech.MechCutscene;
 import com.smi7i.sandevistan.client.mech.MechPoses;
@@ -50,6 +51,9 @@ public abstract class CameraMechMixin {
         }
         if (cut == null) {
             cut = MechShowdownClient.runCamera(partialTicks);
+        }
+        if (cut == null) {
+            cut = PsychosisDeathClient.camera(partialTicks);
         }
         if (cut == null) {
             cut = MechSingularityClient.riseCamera(Minecraft.getInstance(), partialTicks);

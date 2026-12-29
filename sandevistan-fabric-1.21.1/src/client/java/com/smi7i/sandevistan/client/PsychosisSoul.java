@@ -42,38 +42,14 @@ public final class PsychosisSoul {
    }
 
    private static void tick(Minecraft mc) {
-      LocalPlayer player = mc.player;
-      boolean want = SandevistanConfig.get().soulMode && ClientSandevistanState.psychosis() && player != null && mc.level != null && player.isAlive();
-      if (want && soul == null) {
-         leaveBody(mc, player);
-      } else if (!want && soul != null) {
+      // Cyberpsychosis keeps the camera inside the pilot's body (first person, forced by
+      // PsychosisController) so the player's own actions stay visible. The old out-of-body soul
+      // camera is disabled; if a previous session left one behind, release it cleanly.
+      if (soul != null) {
          soul = null;
+         LocalPlayer player = mc.player;
          if (player != null) {
             mc.setCameraEntity(player);
-         }
-
-         return;
-      }
-
-      if (soul != null) {
-         if (soul.level() != mc.level) {
-            soul = null;
-            mc.setCameraEntity(player);
-         } else {
-            if (mc.getCameraEntity() != soul) {
-               mc.setCameraEntity(soul);
-            }
-
-            prevPos = soul.position();
-            move(mc.options);
-            if (soul.getY() < mc.level.getMinBuildHeight() - 5) {
-               soul.setPos(player.getX(), player.getY(), player.getZ());
-               soul.setDeltaMovement(Vec3.ZERO);
-               soul.setOldPosAndRot();
-               prevPos = soul.position();
-            }
-
-            curPos = soul.position();
          }
       }
    }

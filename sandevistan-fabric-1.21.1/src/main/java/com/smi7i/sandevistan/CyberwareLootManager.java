@@ -18,6 +18,14 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCon
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 
+/**
+ * Controls cyberware component tiers and sealed Arasaka case drops in vanilla structure loot.
+ *
+ * <p>Tuned progression: tier 1-2 in early structures, tier 3-4 (tier 3 primary) in mid-game
+ * structures, and only a modest tier 4/5 + rare case trickle in endgame structures. Trial chambers
+ * and ancient cities have many chests, so their per-chest chances are lower than unique structures
+ * and still include tier 3 components.</p>
+ */
 public final class CyberwareLootManager {
    private static final Set<ResourceKey<LootTable>> EARLY_TABLES = Set.of(
       BuiltInLootTables.ABANDONED_MINESHAFT,
@@ -52,90 +60,149 @@ public final class CyberwareLootManager {
       BuiltInLootTables.UNDERWATER_RUIN_SMALL,
       BuiltInLootTables.BURIED_TREASURE
    );
-   private static final Set<ResourceKey<LootTable>> ENDGAME_TABLES = Set.of(
-      BuiltInLootTables.ANCIENT_CITY,
-      BuiltInLootTables.ANCIENT_CITY_ICE_BOX,
-      BuiltInLootTables.END_CITY_TREASURE,
+   /** Many small chests per structure: keep per-chest drops small. */
+   private static final Set<ResourceKey<LootTable>> TRIAL_COMMON_TABLES = Set.of(
+      BuiltInLootTables.TRIAL_CHAMBERS_SUPPLY,
+      BuiltInLootTables.TRIAL_CHAMBERS_CORRIDOR
+   );
+   private static final Set<ResourceKey<LootTable>> TRIAL_REWARD_TABLES = Set.of(
       BuiltInLootTables.TRIAL_CHAMBERS_REWARD,
       BuiltInLootTables.TRIAL_CHAMBERS_REWARD_RARE,
       BuiltInLootTables.TRIAL_CHAMBERS_REWARD_UNIQUE,
       BuiltInLootTables.TRIAL_CHAMBERS_REWARD_OMINOUS,
       BuiltInLootTables.TRIAL_CHAMBERS_REWARD_OMINOUS_RARE,
-      BuiltInLootTables.TRIAL_CHAMBERS_REWARD_OMINOUS_UNIQUE,
-      BuiltInLootTables.TRIAL_CHAMBERS_SUPPLY,
-      BuiltInLootTables.TRIAL_CHAMBERS_CORRIDOR
+      BuiltInLootTables.TRIAL_CHAMBERS_REWARD_OMINOUS_UNIQUE
    );
+   /** Ancient cities contain dozens of chests; keep the per-chest chance low. */
+   private static final Set<ResourceKey<LootTable>> ANCIENT_CITY_TABLES = Set.of(
+      BuiltInLootTables.ANCIENT_CITY,
+      BuiltInLootTables.ANCIENT_CITY_ICE_BOX
+   );
+   private static final Set<ResourceKey<LootTable>> END_CITY_TABLES = Set.of(BuiltInLootTables.END_CITY_TREASURE);
 
    private CyberwareLootManager() {
    }
 
    public static void init() {
-      LootTableEvents.MODIFY
-         .register(
-            (Modify)(key, tableBuilder, source, registries) -> {
-               if (source.isBuiltin()) {
-                  if (EARLY_TABLES.contains(key)) {
-                     tableBuilder.withPool(
-                        LootPool.lootPool()
-                           .setRolls(ConstantValue.exactly(1.0F))
-                           .when(LootItemRandomChanceCondition.randomChance(0.65F))
-                           .add(
-                              LootItem.lootTableItem(ModItems.ITEM_COMPONENT_TIER1)
-                                 .setWeight(65)
-                                 .apply(SetItemCountFunction.setCount(UniformGenerator.between(2.0F, 6.0F)))
-                           )
-                           .add(
-                              LootItem.lootTableItem(ModItems.ITEM_COMPONENT_TIER2)
-                                 .setWeight(35)
-                                 .apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 4.0F)))
-                           )
-                     );
-                  } else if (MID_TABLES.contains(key)) {
-                     tableBuilder.withPool(
-                        LootPool.lootPool()
-                           .setRolls(ConstantValue.exactly(1.0F))
-                           .when(LootItemRandomChanceCondition.randomChance(0.7F))
-                           .add(
-                              LootItem.lootTableItem(ModItems.ITEM_COMPONENT_TIER3)
-                                 .setWeight(60)
-                                 .apply(SetItemCountFunction.setCount(UniformGenerator.between(2.0F, 5.0F)))
-                           )
-                           .add(
-                              LootItem.lootTableItem(ModItems.ITEM_COMPONENT_TIER4)
-                                 .setWeight(40)
-                                 .apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 3.0F)))
-                           )
-                     );
-                     tableBuilder.withPool(
-                        LootPool.lootPool()
-                           .setRolls(ConstantValue.exactly(1.0F))
-                           .when(LootItemRandomChanceCondition.randomChance(0.14F))
-                           .add(sealedArasakaCaseEntry(2))
-                     );
-                  } else if (ENDGAME_TABLES.contains(key)) {
-                     tableBuilder.withPool(
-                        LootPool.lootPool()
-                           .setRolls(ConstantValue.exactly(1.0F))
-                           .when(LootItemRandomChanceCondition.randomChance(0.75F))
-                           .add(
-                              LootItem.lootTableItem(ModItems.ITEM_COMPONENT_TIER5).apply(SetItemCountFunction.setCount(UniformGenerator.between(2.0F, 5.0F)))
-                           )
-                     );
-                     tableBuilder.withPool(
-                        LootPool.lootPool()
-                           .setRolls(ConstantValue.exactly(1.0F))
-                           .when(LootItemRandomChanceCondition.randomChance(0.32F))
-                           .add(sealedArasakaCaseEntry(3))
-                     );
-                  }
-               }
-            }
-         );
+      LootTableEvents.MODIFY.register((Modify)(key, tableBuilder, source, registries) -> {
+         if (!source.isBuiltin()) {
+            return;
+         }
+         if (EARLY_TABLES.contains(key)) {
+            tableBuilder.withPool(
+               LootPool.lootPool()
+                  .setRolls(ConstantValue.exactly(1.0F))
+                  .when(LootItemRandomChanceCondition.randomChance(0.6F))
+                  .add(component(ModItems.ITEM_COMPONENT_TIER1, 70, 2.0F, 5.0F))
+                  .add(component(ModItems.ITEM_COMPONENT_TIER2, 30, 1.0F, 3.0F))
+            );
+         } else if (MID_TABLES.contains(key)) {
+            // Main source of tier 3 components needed for the Sandevistan and advanced cyberware.
+            tableBuilder.withPool(
+               LootPool.lootPool()
+                  .setRolls(ConstantValue.exactly(1.0F))
+                  .when(LootItemRandomChanceCondition.randomChance(0.85F))
+                  .add(component(ModItems.ITEM_COMPONENT_TIER3, 72, 3.0F, 6.0F))
+                  .add(component(ModItems.ITEM_COMPONENT_TIER4, 28, 1.0F, 2.0F))
+            );
+            tableBuilder.withPool(
+               LootPool.lootPool()
+                  .setRolls(ConstantValue.exactly(1.0F))
+                  .when(LootItemRandomChanceCondition.randomChance(0.05F))
+                  .add(sealedArasakaCaseEntry(2))
+            );
+         } else if (TRIAL_COMMON_TABLES.contains(key)) {
+            tableBuilder.withPool(
+               LootPool.lootPool()
+                  .setRolls(ConstantValue.exactly(1.0F))
+                  .when(LootItemRandomChanceCondition.randomChance(0.28F))
+                  .add(component(ModItems.ITEM_COMPONENT_TIER3, 78, 1.0F, 4.0F))
+                  .add(component(ModItems.ITEM_COMPONENT_TIER4, 22, 1.0F, 2.0F))
+            );
+            tableBuilder.withPool(
+               LootPool.lootPool()
+                  .setRolls(ConstantValue.exactly(1.0F))
+                  .when(LootItemRandomChanceCondition.randomChance(0.05F))
+                  .add(component(ModItems.ITEM_COMPONENT_TIER5, 100, 1.0F, 1.0F))
+            );
+            tableBuilder.withPool(
+               LootPool.lootPool()
+                  .setRolls(ConstantValue.exactly(1.0F))
+                  .when(LootItemRandomChanceCondition.randomChance(0.02F))
+                  .add(sealedArasakaCaseEntry(2))
+            );
+         } else if (TRIAL_REWARD_TABLES.contains(key)) {
+            tableBuilder.withPool(
+               LootPool.lootPool()
+                  .setRolls(ConstantValue.exactly(1.0F))
+                  .when(LootItemRandomChanceCondition.randomChance(0.55F))
+                  .add(component(ModItems.ITEM_COMPONENT_TIER3, 68, 2.0F, 5.0F))
+                  .add(component(ModItems.ITEM_COMPONENT_TIER4, 32, 1.0F, 2.0F))
+            );
+            tableBuilder.withPool(
+               LootPool.lootPool()
+                  .setRolls(ConstantValue.exactly(1.0F))
+                  .when(LootItemRandomChanceCondition.randomChance(0.22F))
+                  .add(component(ModItems.ITEM_COMPONENT_TIER4, 72, 1.0F, 2.0F))
+                  .add(component(ModItems.ITEM_COMPONENT_TIER5, 28, 1.0F, 2.0F))
+            );
+            tableBuilder.withPool(
+               LootPool.lootPool()
+                  .setRolls(ConstantValue.exactly(1.0F))
+                  .when(LootItemRandomChanceCondition.randomChance(0.06F))
+                  .add(sealedArasakaCaseEntry(2).setWeight(80))
+                  .add(sealedArasakaCaseEntry(3).setWeight(20))
+            );
+         } else if (ANCIENT_CITY_TABLES.contains(key)) {
+            tableBuilder.withPool(
+               LootPool.lootPool()
+                  .setRolls(ConstantValue.exactly(1.0F))
+                  .when(LootItemRandomChanceCondition.randomChance(0.30F))
+                  .add(component(ModItems.ITEM_COMPONENT_TIER3, 72, 2.0F, 4.0F))
+                  .add(component(ModItems.ITEM_COMPONENT_TIER4, 28, 1.0F, 2.0F))
+            );
+            tableBuilder.withPool(
+               LootPool.lootPool()
+                  .setRolls(ConstantValue.exactly(1.0F))
+                  .when(LootItemRandomChanceCondition.randomChance(0.16F))
+                  .add(component(ModItems.ITEM_COMPONENT_TIER4, 75, 1.0F, 2.0F))
+                  .add(component(ModItems.ITEM_COMPONENT_TIER5, 25, 1.0F, 2.0F))
+            );
+            tableBuilder.withPool(
+               LootPool.lootPool()
+                  .setRolls(ConstantValue.exactly(1.0F))
+                  .when(LootItemRandomChanceCondition.randomChance(0.02F))
+                  .add(sealedArasakaCaseEntry(2).setWeight(70))
+                  .add(sealedArasakaCaseEntry(3).setWeight(30))
+            );
+         } else if (END_CITY_TABLES.contains(key)) {
+            tableBuilder.withPool(
+               LootPool.lootPool()
+                  .setRolls(ConstantValue.exactly(1.0F))
+                  .when(LootItemRandomChanceCondition.randomChance(0.45F))
+                  .add(component(ModItems.ITEM_COMPONENT_TIER4, 65, 1.0F, 3.0F))
+                  .add(component(ModItems.ITEM_COMPONENT_TIER5, 35, 1.0F, 2.0F))
+            );
+            tableBuilder.withPool(
+               LootPool.lootPool()
+                  .setRolls(ConstantValue.exactly(1.0F))
+                  .when(LootItemRandomChanceCondition.randomChance(0.06F))
+                  .add(sealedArasakaCaseEntry(3))
+            );
+         }
+      });
+   }
+
+   private static Builder<?> component(net.minecraft.world.item.Item item, int weight, float min, float max) {
+      return LootItem.lootTableItem(item)
+         .setWeight(weight)
+         .apply(SetItemCountFunction.setCount(UniformGenerator.between(min, max)));
    }
 
    private static Builder<?> sealedArasakaCaseEntry(int tier) {
       CompoundTag tag = new CompoundTag();
       tag.putInt("arasaka_loot_tier", tier);
-      return LootItem.lootTableItem(ModBlocks.ARASAKA_CASE_ITEM).apply(SetComponentsFunction.setComponent(DataComponents.CUSTOM_DATA, CustomData.of(tag)));
+      return LootItem.lootTableItem(ModBlocks.ARASAKA_CASE_ITEM)
+         .apply(SetComponentsFunction.setComponent(DataComponents.CUSTOM_DATA, CustomData.of(tag)));
    }
 }

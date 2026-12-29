@@ -4,6 +4,7 @@ import com.smi7i.sandevistan.MantisBladesServer;
 import com.smi7i.sandevistan.MonowireServer;
 import com.smi7i.sandevistan.client.CyberdeckClient;
 import com.smi7i.sandevistan.client.PsychosisController;
+import com.smi7i.sandevistan.client.PsychosisDeathClient;
 import com.smi7i.sandevistan.client.mech.MechCutscene;
 import com.smi7i.sandevistan.client.mech.MechShowdownClient;
 import com.smi7i.sandevistan.client.mech.ShowdownDeathScreen;
@@ -26,8 +27,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MinecraftMechMixin {
     @Inject(method = "handleKeybinds", at = @At("HEAD"), cancellable = true)
     private void sandevistan$blockKeys(CallbackInfo ci) {
-        if (!PsychosisController.isControlling() && !MechCutscene.active() && !MechShowdownClient.locked()) {
-            Minecraft self = (Minecraft)(Object)this;
+        Minecraft self = (Minecraft)(Object)this;
+        if (!PsychosisController.isControlling() && !PsychosisDeathClient.dying(self.player)
+              && !MechCutscene.active() && !MechShowdownClient.locked()) {
             if (self.player != null && CyberdeckClient.isScannerModeActive()) {
                 while (self.options.keySwapOffhand.consumeClick()) {
                 }

@@ -260,17 +260,17 @@ public final class CyberwareLayers {
         if (mc.player != null && player.getId() == mc.player.getId()) {
             float g = ClientSandevistanState.glowForFrame(partial);
             float k = Mth.clamp((g - 0.18F) / 0.82F, 0.0F, 1.0F);
-            float strength = 0.35F + 4.15F * k;
+            float strength = 0.10F + 2.40F * k;
             if (ClientSandevistanState.active || ClientSandevistanState.psychosis()) {
                 float wave = 0.5F + 0.5F * Mth.sin((float)System.currentTimeMillis() / 1000.0F * 11.0F);
-                strength *= 0.5F + 0.5F * wave;
+                strength *= 0.45F + 0.55F * wave;
             }
             return strength;
         }
         if (!ClientZones.isActive(player.getId())) {
-            return 0.35F;
+            return 0.10F;
         }
         float wave = 0.5F + 0.5F * Mth.sin((float)System.currentTimeMillis() / 1000.0F * 11.0F);
-        return 4.5F * (0.5F + 0.5F * wave);
+        return 2.6F * (0.45F + 0.55F * wave);
     }
 }

@@ -38,7 +38,7 @@ public class SandevistanManager {
    public static final int OVERHEAT_TICKS = 200;
    public static final int MANUAL_COOLDOWN = 100;
    public static final int PSYCHOSIS_STREAK = 3;
-   public static final int PSYCHOSIS_TICKS = 300;
+   public static final int PSYCHOSIS_TICKS = 1200;
    public static final int IMMUNOBLOCKER_DURATION = 1200;
    private static final float DAVID_NEURAL_LOAD_PER_SEC = 0.065F;
    private static final int DAVID_BLEED_INTERVAL = 40;
@@ -132,6 +132,12 @@ public class SandevistanManager {
       boolean overdose = s.immunoblockerTicks > 0;
       if (s.psychosisTicks > 0) {
          s.psychosisTicks = 0;
+         if (!s.inducedByHack && s.active && s.forced) {
+            s.active = false;
+            s.forced = false;
+            s.ticksLeft = 0;
+            setSpeedBoost(player, false);
+         }
          s.inducedByHack = false;
          s.streak = Math.max(0, 1);
          s.neuralLoad = 0.0F;
@@ -197,6 +203,10 @@ public class SandevistanManager {
    public static void inflictCyberpsychosis(ServerPlayer victim, int durationTicks) {
       if (victim != null && victim.isAlive() && !victim.isSpectator()) {
          SandevistanManager.State s = STATES.computeIfAbsent(victim.getUUID(), id -> new SandevistanManager.State());
+         if (s.psychosisTicks > 0 && !s.inducedByHack && hasImplant(victim)) {
+            // Do not downgrade a real (lethal) cyberpsychosis into a hack-induced episode.
+            return;
+         }
          s.active = false;
          s.forced = false;
          s.overheatTicks = 0;
@@ -220,6 +230,7 @@ public class SandevistanManager {
    }
 
    public static void init() {
+      PsychosisDeath.init();
       TimeDilation.init();
       ServerTickEvents.END_SERVER_TICK.register(SandevistanManager::tick);
       ServerPlayConnectionEvents.DISCONNECT.register((Disconnect)(handler, server) -> STATES.remove(handler.getPlayer().getUUID()));
@@ -238,7 +249,8 @@ public class SandevistanManager {
             return;
          }
 
-         if (!hasImplant(player)) {
+         if (!hasImplant(player) || s.psychosisTicks > 0) {
+            sync(player, s);
             return;
          }
 
@@ -389,6 +401,7 @@ public class SandevistanManager {
 
    private static void tickPlayers(MinecraftServer server) {
       for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+         PsychosisDeath.tick(player);
          SandevistanManager.State s = STATES.get(player.getUUID());
          if (s == null && ChromewareCompat.isAvailable() && ChromewareCompat.isActive(player)) {
             s = new SandevistanManager.State();
@@ -616,12 +629,11 @@ public class SandevistanManager {
    }
 
    private static void startPsychosis(ServerPlayer player, SandevistanManager.State s) {
-      s.active = false;
       s.streak = 0;
       s.neuralLoad = 0.0F;
       s.defragTicks = 0;
-      s.psychosisTicks = 300;
-      s.cooldown = 500;
+      s.psychosisTicks = hasImplant(player) ? PSYCHOSIS_TICKS : 300;
+      s.cooldown = 0;
       s.overheatTicks = 0;
       s.davidOverload = false;
       s.inducedByHack = false;
@@ -629,8 +641,14 @@ public class SandevistanManager {
       player.setAttached(ModAttachments.DAVID_OVERLOAD, false);
       setOverheatPenalty(player, false);
       if (hasImplant(player)) {
+         // Real cyberpsychosis runs the Sandevistan overclocked for the whole episode.
+         s.active = true;
+         s.forced = true;
+         s.ticksLeft = Math.max(s.ticksLeft, PSYCHOSIS_TICKS);
          setSpeedBoost(player, true);
       } else {
+         s.active = false;
+         s.forced = false;
          setSpeedBoost(player, false);
          if (CyberdeckServer.hasCyberdeck(player)) {
             CyberdeckServer.drainAllRam(player);
@@ -647,10 +665,36 @@ public class SandevistanManager {
    }
 
    private static void tickPsychosis(ServerPlayer player, SandevistanManager.State s) {
-      int age = Math.max(0, 300 - s.psychosisTicks);
-      boolean hasSandy = !s.inducedByHack && hasImplant(player);
-      boolean hasDeck = !hasSandy && CyberdeckServer.hasCyberdeck(player);
-      if (!hasSandy) {
+      boolean real = !s.inducedByHack && hasImplant(player);
+      int total = real ? PSYCHOSIS_TICKS : (s.inducedByHack ? 240 : 300);
+      int age = Math.max(0, total - s.psychosisTicks);
+      boolean changed = false;
+
+      if (real) {
+         if (!s.active) {
+            s.active = true;
+            changed = true;
+         }
+         if (!s.forced) {
+            s.forced = true;
+            changed = true;
+         }
+         if (s.cooldown != 0) {
+            s.cooldown = 0;
+            changed = true;
+         }
+         if (s.overheatTicks != 0) {
+            s.overheatTicks = 0;
+            setOverheatPenalty(player, false);
+            changed = true;
+         }
+         int wantTicks = Math.max(20, s.psychosisTicks + 20);
+         if (s.ticksLeft < wantTicks) {
+            s.ticksLeft = wantTicks;
+            changed = true;
+         }
+      } else {
+         boolean hasDeck = CyberdeckServer.hasCyberdeck(player);
          setSpeedBoost(player, false);
          if (hasDeck) {
             CyberdeckServer.tickPsychosisGlitch(player, s.psychosisTicks);
@@ -661,20 +705,26 @@ public class SandevistanManager {
 
       s.psychosisTicks--;
       if (s.psychosisTicks <= 0) {
-         setSpeedBoost(player, false);
-         if (s.inducedByHack) {
+         if (real) {
+            // Full cyberpsychosis ends with a collapse and death instead of surviving on overheat.
+            s.active = false;
+            s.forced = false;
+            s.ticksLeft = 0;
+            s.cooldown = 0;
+            s.overheatTicks = 0;
+            setSpeedBoost(player, false);
+            setOverheatPenalty(player, false);
+            PsychosisDeath.start(player);
+            sync(player, s);
+         } else {
+            setSpeedBoost(player, false);
             s.inducedByHack = false;
             s.overheatTicks = 0;
             s.cooldown = Math.min(s.cooldown, 40);
             setOverheatPenalty(player, false);
-         } else {
-            s.overheatTicks = 200;
-            s.cooldown = 200;
-            setOverheatPenalty(player, true);
+            sync(player, s);
          }
-
-         sync(player, s);
-      } else if (s.psychosisTicks % 20 == 0) {
+      } else if (s.psychosisTicks % 20 == 0 || changed) {
          sync(player, s);
       }
    }

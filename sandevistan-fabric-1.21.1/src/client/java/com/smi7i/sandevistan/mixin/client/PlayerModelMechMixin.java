@@ -1,6 +1,7 @@
 package com.smi7i.sandevistan.mixin.client;
 
 import com.smi7i.sandevistan.ModAttachments;
+import com.smi7i.sandevistan.client.PsychosisDeathClient;
 import com.smi7i.sandevistan.client.SandevistanAfterimages;
 import com.smi7i.sandevistan.client.mech.MechCutscene;
 import com.smi7i.sandevistan.client.mech.MechPoses;
@@ -30,9 +31,16 @@ public abstract class PlayerModelMechMixin {
     private void sandevistan$resetAndFreezeSwim(LivingEntity entity, float limbSwing, float limbSwingAmount,
                                                 float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci) {
         PlayerModel<?> self = (PlayerModel<?>)(Object)this;
-        // HumanoidModel.setupAnim never resets head.zRot; the shared renderer model kept a tilt
-        // from previous Showdown/death frames forever. Reset it every frame.
+        // HumanoidModel.setupAnim never resets head.zRot (and limb/body z/y rotations can survive
+        // a one-off pose such as the cyberpsychosis collapse); clear them every frame.
         self.head.zRot = 0.0F;
+        self.body.xRot = 0.0F;
+        self.body.yRot = 0.0F;
+        self.body.zRot = 0.0F;
+        self.rightArm.zRot = 0.0F;
+        self.leftArm.zRot = 0.0F;
+        self.rightLeg.zRot = 0.0F;
+        self.leftLeg.zRot = 0.0F;
         if (entity instanceof Player player && ModAttachments.hasMech(player)) {
             // No swim pose/animation while piloting the mech; keeps the body and suit upright in water.
             self.swimAmount = 0.0F;
@@ -143,6 +151,30 @@ public abstract class PlayerModelMechMixin {
                 float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
                 float board = (float)(player.level().getGameTime() - boardStart) + partial;
                 MechCutscene.knockPose(self, board);
+            }
+        }
+        // Cyberpsychosis death: convulse, buckle to the knees, then go limp as the root tilt
+        // (PlayerRendererMechMixin) lays the body down.
+        if (ghost == null) {
+            float partialNow = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+            float deathAge = PsychosisDeathClient.ageSeconds(player, partialNow);
+            if (deathAge >= 0.0F) {
+                float conv = 1.0F - smooth(deathAge / 0.9F);
+                float buckle = smooth((deathAge - 0.7F) / 0.9F);
+                float fall = smooth((deathAge - 1.4F) / 1.4F);
+                float shiver = (1.0F - fall) * Mth.sin(deathAge * 37.0F) * 0.14F;
+                self.head.xRot = Mth.lerp(buckle, -0.2F * conv + shiver, 0.35F) + fall * 0.45F;
+                self.head.yRot = Mth.sin(deathAge * 23.0F) * 0.35F * conv;
+                self.head.zRot = Mth.sin(deathAge * 19.0F) * 0.28F * (conv + 0.2F * fall) + fall * 0.22F;
+                self.rightArm.xRot = Mth.lerp(buckle, -0.1F + shiver * 1.5F, 0.35F) + fall * 0.25F;
+                self.leftArm.xRot = Mth.lerp(buckle, -0.1F - shiver * 1.5F, 0.2F) + fall * 0.15F;
+                self.rightArm.zRot = Mth.lerp(buckle, 0.12F, -0.35F) - fall * 0.25F;
+                self.leftArm.zRot = Mth.lerp(buckle, -0.12F, 0.35F) + fall * 0.25F;
+                self.rightLeg.xRot = -1.15F * buckle + fall * 0.25F;
+                self.leftLeg.xRot = -1.0F * buckle + fall * 0.15F;
+                self.rightLeg.zRot = 0.12F * buckle;
+                self.leftLeg.zRot = -0.12F * buckle;
+                self.body.xRot = 0.28F * buckle + 0.25F * fall;
             }
         }
         // Showdown stage figures are seated on the lunar ground (original STAGE_SIT data key).

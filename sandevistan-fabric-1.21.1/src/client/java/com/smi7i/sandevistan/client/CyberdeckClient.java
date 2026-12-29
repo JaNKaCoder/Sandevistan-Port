@@ -214,7 +214,7 @@ public final class CyberdeckClient {
             ramFlashTicks--;
          }
 
-         boolean lockedInput = mc.screen != null || ModAttachments.hasMech(player) || ClientSandevistanState.psychosis() || PlayerFreeze.frozen();
+         boolean lockedInput = mc.screen != null || ModAttachments.hasMech(player) || ClientSandevistanState.psychosis() || PsychosisDeathClient.dying(player) || PlayerFreeze.frozen();
          boolean eligible = canUseScanner(player) && !lockedInput;
          boolean scanKeyDown = eligible && SCANNER_MODE_KEY != null && SCANNER_MODE_KEY.isDown();
          if (scanKeyDown && !prevScannerKeyDown) {

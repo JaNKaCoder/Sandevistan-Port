@@ -86,7 +86,7 @@ public final class MonowireRenderer {
         if (glow != null) {
             float time = (float)System.currentTimeMillis() / 1000.0F;
             float pulse = 0.85F + 0.15F * Mth.sin(time * (7.0F + 10.0F * chargeRatio));
-            float strength = (0.65F + 1.55F * deploy * (0.45F + 0.55F * chargeRatio)) * pulse * SandevistanConfig.get().glowStrength;
+            float strength = (0.08F + 1.05F * deploy * (0.45F + 0.55F * chargeRatio)) * pulse * SandevistanConfig.get().glowStrength;
             if (glowOnlyAfterimage) {
                 strength *= afterimageAlpha * 1.4F;
             }

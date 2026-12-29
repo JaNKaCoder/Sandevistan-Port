@@ -114,6 +114,7 @@ public final class GorillaArmsClient {
          boolean combatReady = GorillaArmsServer.isCombatReady(player)
             && !player.isSpectator()
             && !ClientSandevistanState.psychosis()
+            && !PsychosisDeathClient.dying(player)
             && !PlayerFreeze.frozen();
          boolean noScreen = mc.screen == null;
          int syncedCharge = combatReady ? ModAttachments.gorillaCharge(player) : 0;

@@ -163,7 +163,7 @@ public final class MonowireClient {
 
          boolean hasImplant = MonowireServer.hasMonowire(player);
          boolean deployed = MonowireServer.isDeployed(player);
-         boolean lockedInput = mc.screen != null || ModAttachments.hasMech(player) || ClientSandevistanState.psychosis() || PlayerFreeze.frozen();
+         boolean lockedInput = mc.screen != null || ModAttachments.hasMech(player) || ClientSandevistanState.psychosis() || PsychosisDeathClient.dying(player) || PlayerFreeze.frozen();
          boolean toggleDown = MantisBladesClient.TOGGLE_KEY != null && MantisBladesClient.TOGGLE_KEY.isDown() && !lockedInput;
          if (toggleDown && !prevToggleDown && hasImplant && !player.isSpectator()) {
             ClientPlayNetworking.send(new MonowireTogglePayload());

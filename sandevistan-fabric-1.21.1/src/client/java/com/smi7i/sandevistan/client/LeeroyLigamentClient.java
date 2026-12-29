@@ -113,7 +113,7 @@ public final class LeeroyLigamentClient {
       } else if (player.isInWater() || player.isInLava() || player.isPassenger()) {
          return true;
       } else {
-         return ModAttachments.hasMech(player) ? true : ClientSandevistanState.psychosis() || PlayerFreeze.frozen();
+         return ModAttachments.hasMech(player) ? true : ClientSandevistanState.psychosis() || PsychosisDeathClient.dying(player) || PlayerFreeze.frozen();
       }
    }
 

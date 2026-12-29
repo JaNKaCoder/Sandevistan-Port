@@ -2,6 +2,7 @@ package com.smi7i.sandevistan.mixin.client;
 
 import com.smi7i.sandevistan.client.FortifiedAnklesClient;
 import com.smi7i.sandevistan.client.PsychosisController;
+import com.smi7i.sandevistan.client.PsychosisDeathClient;
 import com.smi7i.sandevistan.client.mech.MechClient;
 import com.smi7i.sandevistan.client.mech.MechCutscene;
 import com.smi7i.sandevistan.client.mech.MechShowdownClient;
@@ -35,6 +36,10 @@ public abstract class KeyboardInputMixin {
             copy(cut, self);
             self.leftImpulse = 0.0F;
             self.forwardImpulse = MechCutscene.forwardAmount();
+            return;
+        }
+        if (PsychosisDeathClient.dying(Minecraft.getInstance().player)) {
+            copy(new Input(), self);
             return;
         }
         Input forced = PsychosisController.forcedInput();

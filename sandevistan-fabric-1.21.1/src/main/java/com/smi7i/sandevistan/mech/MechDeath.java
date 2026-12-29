@@ -25,6 +25,9 @@ public final class MechDeath {
    static void init() {
       ServerLivingEntityEvents.ALLOW_DEATH.register((AllowDeath)(entity, source, amount) -> {
          if (entity instanceof ServerPlayer p) {
+            if (com.smi7i.sandevistan.PsychosisDeath.isActive(p)) {
+               return true;
+            }
             long s = startTime(p);
             if (s > 0L) {
                return p.level().getGameTime() - s >= 125L;

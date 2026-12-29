@@ -196,6 +196,7 @@ public final class PlsClient {
          boolean lockedInput = mc.screen != null
             || ModAttachments.hasMech(player)
             || ClientSandevistanState.psychosis()
+            || PsychosisDeathClient.dying(player)
             || PlayerFreeze.frozen()
             || player.isSpectator();
          if (variant != null && !lockedInput) {

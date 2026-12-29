@@ -71,6 +71,10 @@ public class SandevistanGlitchHud {
    }
 
    public static float strength(float partialTick) {
+      Minecraft mcDeath = Minecraft.getInstance();
+      if (mcDeath.player != null && PsychosisDeathClient.dying(mcDeath.player)) {
+         return 1.0F;
+      }
       if (ClientSandevistanState.psychosis()) {
          return Math.max(0.85F, ClientSandevistanState.overheatForFrame(partialTick));
       }

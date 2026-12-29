@@ -69,7 +69,7 @@ public final class FortifiedAnklesClient {
       } else if (player.isInWater() || player.isInLava() || player.isPassenger()) {
          return false;
       } else {
-         return ModAttachments.hasMech(player) ? false : !ClientSandevistanState.psychosis() && !PlayerFreeze.frozen();
+         return ModAttachments.hasMech(player) ? false : !ClientSandevistanState.psychosis() && !PsychosisDeathClient.dying(player) && !PlayerFreeze.frozen();
       }
    }
 

@@ -6,6 +6,7 @@ import com.smi7i.sandevistan.client.CyberdeckClient;
 import com.smi7i.sandevistan.client.KiroshiClient;
 import com.smi7i.sandevistan.client.PlayerFreeze;
 import com.smi7i.sandevistan.client.PsychosisController;
+import com.smi7i.sandevistan.client.PsychosisDeathClient;
 import com.smi7i.sandevistan.client.PsychosisSoul;
 import com.smi7i.sandevistan.client.mech.MechCutscene;
 import com.smi7i.sandevistan.client.mech.MechShowdownClient;
@@ -30,6 +31,10 @@ public abstract class MouseHandlerMechMixin {
     @Inject(method = "turnPlayer", at = @At("HEAD"), cancellable = true)
     private void sandevistan$psychosisLook(double frameSeconds, CallbackInfo ci) {
         if (!MechCutscene.active() && !MechShowdownClient.locked()) {
+            if (PsychosisDeathClient.dying(this.minecraft.player)) {
+                ci.cancel();
+                return;
+            }
             if (PlayerFreeze.isSlowed()) {
                 double lookScale = Math.max(0.22, PlayerFreeze.timeScale() * 1.15);
                 this.accumulatedDX *= lookScale;

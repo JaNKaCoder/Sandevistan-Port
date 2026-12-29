@@ -111,6 +111,11 @@ public class ModAttachments {
       ResourceLocation.fromNamespaceAndPath("sandevistan", "mech_death_start"),
       builder -> builder.initializer(() -> 0L).syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all())
    );
+   public static final AttachmentType<Long> CYBERPSYCHOSIS_DEATH_START = AttachmentRegistry.create(
+      ResourceLocation.fromNamespaceAndPath("sandevistan", "cyberpsychosis_death_start"),
+      builder -> builder.initializer(() -> 0L).persistent(Codec.LONG)
+         .syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all())
+   );
    public static final AttachmentType<Long> MECH_PUSH_START = AttachmentRegistry.create(
       ResourceLocation.fromNamespaceAndPath("sandevistan", "mech_push_start"),
       builder -> builder.initializer(() -> 0L).syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all())

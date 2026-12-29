@@ -151,7 +151,7 @@ public final class MantisBladesRenderer {
     private static float computeEmissiveGlow(float deploy, float lungeCharge, float heatBoost, boolean afterimage, float afterimageAlpha) {
         float time = (float)System.currentTimeMillis() / 1000.0F;
         float pulse = 0.88F + 0.12F * Mth.sin(time * 9.5F);
-        float baseStrength = (1.55F + 1.35F * lungeCharge + 0.95F * heatBoost) * pulse * deploy;
+        float baseStrength = (0.75F + 0.95F * lungeCharge + 0.65F * heatBoost) * pulse * deploy;
         float cfg = SandevistanConfig.get().glowStrength;
         return afterimage ? baseStrength * afterimageAlpha * 1.4F * cfg : baseStrength * cfg;
     }

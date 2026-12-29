@@ -155,7 +155,10 @@ public final class CyberwareModels {
         // Same centering as ItemRenderer.render for normal (non-emissive) attachment parts.
         poseStack.translate(-0.5F, -0.5F, -0.5F);
         var pose = poseStack.last();
-        for (float left = strength; left > 0.01F; left--) {
+        // Clamp to two additive passes: huge strengths (active Sandevistan / charged arms)
+        // previously stacked 4-5 full-bright passes and turned implants into neon blobs.
+        float passes = Mth.clamp(strength, 0.0F, 1.8F);
+        for (float left = passes; left > 0.01F; left--) {
             float c = Mth.clamp(left, 0.0F, 1.0F);
             var buffer = buffers.getBuffer(RenderTypes.eyes(InventoryMenu.BLOCK_ATLAS));
             for (BakedQuad quad : quads) {

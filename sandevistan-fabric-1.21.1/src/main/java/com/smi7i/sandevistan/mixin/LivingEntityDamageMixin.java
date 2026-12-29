@@ -29,7 +29,10 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public abstract class LivingEntityDamageMixin {
    @ModifyVariable(method = "hurt", at = @At("HEAD"), argsOnly = true)
    private float sandevistan$reduceDamage(float amount, DamageSource source, float originalAmount) {
-      if ((Object)this instanceof ServerPlayer cut && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && (MechShowdown.inCutscene(cut) || MechMeteor.isHidden(cut))
+      if ((Object)this instanceof ServerPlayer psychDeaths && com.smi7i.sandevistan.PsychosisDeath.isActive(psychDeaths)
+          && com.smi7i.sandevistan.PsychosisDeath.age(psychDeaths) < com.smi7i.sandevistan.PsychosisDeath.DURATION) {
+         return 0.0F;
+      } else if ((Object)this instanceof ServerPlayer cut && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && (MechShowdown.inCutscene(cut) || MechMeteor.isHidden(cut))
          )
        {
          return 0.0F;

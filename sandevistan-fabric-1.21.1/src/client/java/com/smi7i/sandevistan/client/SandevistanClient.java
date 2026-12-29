@@ -125,6 +125,7 @@ public class SandevistanClient implements ClientModInitializer {
         SandevistanAfterimages.init();
         PsychosisController.init();
         PsychosisSoul.init();
+        PsychosisDeathClient.init();
         FortifiedAnklesRenderer.init();
         LeeroyDashRenderer.init();
         HitBurst.init();
@@ -197,6 +198,11 @@ public class SandevistanClient implements ClientModInitializer {
     }
 
     private void tickSandevistan(Minecraft mc, LocalPlayer player, boolean noScreen) {
+        if (PsychosisDeathClient.dying(player)) {
+            ClientSandevistanState.holdTicks = 0;
+            this.prevSandevistanDown = false;
+            return;
+        }
         boolean hasImplant = SandevistanManager.hasAnySandevistan(player);
         boolean isDavid = SandevistanManager.hasDavidSandevistan(player);
         boolean down = toggleKey.isDown() && noScreen;
@@ -233,6 +239,9 @@ public class SandevistanClient implements ClientModInitializer {
     }
 
     private void tickAcrobatDash(LocalPlayer player, boolean noScreen) {
+        if (PsychosisDeathClient.dying(player)) {
+            return;
+        }
         boolean jumpDown = Minecraft.getInstance().options.keyJump.isDown() && noScreen;
         if (jumpDown && !this.prevAcrobatJumpDown && this.acrobatDashCooldown <= 0
                 && !player.onGround() && !player.isInWater() && !player.getAbilities().flying

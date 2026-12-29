@@ -1,10 +1,13 @@
 package com.smi7i.sandevistan.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import com.smi7i.sandevistan.client.PsychosisDeathClient;
 import com.smi7i.sandevistan.client.SandevistanAfterimages;
 import com.smi7i.sandevistan.client.mech.MechWornRenderer;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -36,6 +39,27 @@ public abstract class PlayerRendererMechMixin {
             return 0.0F;
         }
         return player.getSwimAmount(partial);
+    }
+
+    /** Tilts the whole player model during the cyberpsychosis collapse. */
+    @Inject(method = "setupRotations(Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V",
+            at = @At("TAIL"))
+    private void sandevistan$psychosisDeathFall(AbstractClientPlayer player, PoseStack poseStack, float ageInTicks,
+                                                float rotationYaw, float partialTicks, CallbackInfo ci) {
+        float t = PsychosisDeathClient.ageSeconds(player, partialTicks);
+        if (t < 0.0F) {
+            return;
+        }
+        float conv = 1.0F - smooth(t / 0.9F);
+        float fall = smooth((t - 1.4F) / 1.4F);
+        float shake = conv * Mth.sin(t * 34.0F) * 4.0F;
+        poseStack.mulPose(Axis.ZP.rotationDegrees(-fall * 82.0F + shake * 0.6F));
+        poseStack.mulPose(Axis.XP.rotationDegrees(fall * 16.0F + shake));
+    }
+
+    private static float smooth(float x) {
+        x = Mth.clamp(x, 0.0F, 1.0F);
+        return x * x * (3.0F - 2.0F * x);
     }
 
     @Inject(method = "render(Lnet/minecraft/client/player/AbstractClientPlayer;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
