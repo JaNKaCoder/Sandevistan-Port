@@ -30,7 +30,7 @@ public final class MechShowdown {
    public static final int DEATH_KNEE2 = 68;
    public static final int DEATH_ARMS = 88;
    public static final float CONTACT_DAMAGE = 3.0F;
-   public static final int CONTACT_COOLDOWN = 10;
+   public static final int CONTACT_COOLDOWN = 16;
    private static final Map<UUID, Map<Integer, Integer>> HIT = new HashMap<>();
    public static final double CLONE_RANGE = 30.0;
    public static final double CLONE_SPEED = 0.42;
@@ -185,15 +185,16 @@ public final class MechShowdown {
          LivingEntity.class, player.getBoundingBox().inflate(0.45), ex -> ex != player && ex.isAlive() && !(ex instanceof ArmorStand) && !ex.isSpectator()
       )) {
          if (!hit.containsKey(e.getId())) {
-            hit.put(e.getId(), 10);
-            e.hurt(player.damageSources().playerAttack(player), MechManager.quarter(e));
-            Vec3 away = e.position().subtract(player.position());
-            away = new Vec3(away.x, 0.0, away.z);
-            away = away.lengthSqr() > 1.0E-4 ? away.normalize() : new Vec3(vel.x, 0.0, vel.z).normalize();
-            e.push(away.x * 0.9 + vel.x * 0.6, 0.35, away.z * 0.9 + vel.z * 0.6);
-            e.hurtMarked = true;
-            MechManager.sound(level, e.position(), ModSounds.MECH_HIT1, 1.0F, 1.4F);
-            MechManager.sound(level, e.position(), ModSounds.BOOM_PUNCH, 1.1F, 1.3F);
+            hit.put(e.getId(), CONTACT_COOLDOWN);
+            if (e.hurt(player.damageSources().playerAttack(player), MechManager.quarter(e))) {
+               Vec3 away = e.position().subtract(player.position());
+               away = new Vec3(away.x, 0.0, away.z);
+               away = away.lengthSqr() > 1.0E-4 ? away.normalize() : new Vec3(vel.x, 0.0, vel.z).normalize();
+               e.push(away.x * 0.5 + vel.x * 0.25, 0.22, away.z * 0.5 + vel.z * 0.25);
+               e.hurtMarked = true;
+               MechManager.sound(level, e.position(), ModSounds.MECH_HIT1, 1.0F, 1.4F);
+               MechManager.sound(level, e.position(), ModSounds.BOOM_PUNCH, 1.1F, 1.3F);
+            }
          }
       }
    }
@@ -260,20 +261,34 @@ public final class MechShowdown {
                }
 
                if (inReach && c.hitCooldown <= 0) {
-                  target.hurt(player.damageSources().playerAttack(player), MechManager.quarter(target));
-                  Vec3 push = c.vel.lengthSqr() > 1.0E-4
-                     ? c.vel.normalize()
-                     : (hdistSqr > 1.0E-4 ? new Vec3(dx / Math.sqrt(hdistSqr), 0.0, dz / Math.sqrt(hdistSqr)) : Vec3.ZERO);
-                  target.push(push.x * 0.9, 0.35, push.z * 0.9);
-                  target.hurtMarked = true;
-                  MechManager.sound(level, target.position(), ModSounds.MECH_HIT1, 1.0F, 1.5F);
-                  MechManager.sound(level, target.position(), ModSounds.BOOM_PUNCH, 0.9F, 1.35F);
-                  c.hitCooldown = 6;
-                  c.targetId = -1;
-                  c.retarget = 0;
-                  c.chaseTicks = 0;
-                  c.vel = c.vel.scale(0.25);
-                  desired = Vec3.ZERO;
+                  boolean damaged = target.hurt(player.damageSources().playerAttack(player), MechManager.quarter(target));
+                  if (damaged) {
+                     // Push away from the pilot in a stable direction (both clones share it) and
+                     // only on a successful hit, so repeated hits do not flip the mob back and forth
+                     // or push it during invulnerability frames (that caused visible shaking).
+                     Vec3 away = target.position().subtract(player.position());
+                     away = new Vec3(away.x, 0.0, away.z);
+                     if (away.lengthSqr() < 1.0E-4) {
+                        away = hdistSqr > 1.0E-4 ? new Vec3(dx / Math.sqrt(hdistSqr), 0.0, dz / Math.sqrt(hdistSqr)) : Vec3.ZERO;
+                     } else {
+                        away = away.normalize();
+                     }
+                     target.push(away.x * 0.4, 0.18, away.z * 0.4);
+                     target.hurtMarked = true;
+                     MechManager.sound(level, target.position(), ModSounds.MECH_HIT1, 1.0F, 1.5F);
+                     MechManager.sound(level, target.position(), ModSounds.BOOM_PUNCH, 0.9F, 1.35F);
+                     c.hitCooldown = 16;
+                     c.targetId = -1;
+                     c.retarget = 0;
+                     c.chaseTicks = 0;
+                     c.vel = c.vel.scale(0.25);
+                     desired = Vec3.ZERO;
+                  } else {
+                     // Target is still in hit invulnerability: wait without pushing it.
+                     c.hitCooldown = 4;
+                     desired = Vec3.ZERO;
+                     c.chaseTicks = 0;
+                  }
                } else if (inReach) {
                   // Park at reach facing the target while the hit cooldown ticks; do not orbit
                   // through the mob (that was the twitching when a target stayed just out of 3D reach).

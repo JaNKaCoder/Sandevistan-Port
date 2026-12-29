@@ -88,6 +88,7 @@ public final class MechShowdownClient {
    private static final double CLONE_SIDE = 2.2;
    public static final ResourceLocation PARTNER_SKIN = ResourceLocation.fromNamespaceAndPath("sandevistan", "textures/entity/showdown_partner.png");
    private static long started;
+   private static float lastShowdownAge = -1.0F;
    private static CameraType previousCamera;
    private static boolean cameraForced;
    private static final Map<Integer, ArrayDeque<Vec3>> TRAIL = new HashMap<>();
@@ -251,6 +252,7 @@ public final class MechShowdownClient {
       });
       ClientPlayConnectionEvents.DISCONNECT.register((Disconnect)(h, c) -> {
          started = 0L;
+         lastShowdownAge = -1.0F;
          TRAIL.clear();
          CLONES.clear();
          CLONE_TRAIL_LAST.clear();
@@ -359,19 +361,31 @@ public final class MechShowdownClient {
 
          long s = (Long)player.getAttachedOrElse(ModAttachments.MECH_SHOWDOWN_START, 0L);
          float a = age(player, 0.0F);
+         float previousAge = lastShowdownAge;
+         lastShowdownAge = s > 0L && a >= 0.0F ? a : -1.0F;
          if (s > 0L && s != started && a >= 0.0F) {
             started = s;
             stage = null;
             mc.getSoundManager().stop();
-            SandevistanSounds.play(mc, ModSounds.MECH_SHOWDOWN, 1.0F);
-            MechFx.shoulderWaves(player, 5);
+            if (a < 300.0F) {
+               // Resume the cutscene track at the current scene position after rejoining.
+               SandevistanSounds.play(mc, ModSounds.MECH_SHOWDOWN, 1.0F, a / 20.0);
+            } else if (a < 600.0F) {
+               SandevistanSounds.play(mc, ModSounds.MECH_SHOWDOWN_SONG, 1.0F, (a - 300.0F) / 20.0);
+            } else {
+               SandevistanSounds.play(mc, ModSounds.MECH_HOLLOW, 0.8F);
+               SandevistanSounds.play(mc, ModSounds.MECH_FLATLINE, 0.55F);
+            }
+            if (a < 2.0F) {
+               MechFx.shoulderWaves(player, 5);
+            }
          }
 
-         if (s > 0L && a >= 300.0F && a < 301.0F) {
+         if (s > 0L && previousAge >= 0.0F && previousAge < 300.0F && a >= 300.0F && a < 305.0F) {
             SandevistanSounds.play(mc, ModSounds.MECH_SHOWDOWN_SONG, 1.0F);
          }
 
-         if (s > 0L && a >= 600.0F && a < 601.0F) {
+         if (s > 0L && previousAge >= 0.0F && previousAge < 600.0F && a >= 600.0F && a < 605.0F) {
             SandevistanSounds.play(mc, ModSounds.MECH_HOLLOW, 0.8F);
             SandevistanSounds.play(mc, ModSounds.MECH_FLATLINE, 0.55F);
          }
@@ -450,7 +464,7 @@ public final class MechShowdownClient {
             continue;
          }
 
-         if (p == mc.player && a >= 250.0F && a < 290.0F) {
+         if (p == mc.player && a >= 260.0F && a < 290.0F) {
             drew |= renderScreamAfterimages(mc, acp, buffers, camPos, partial, a);
          }
 
@@ -511,8 +525,8 @@ public final class MechShowdownClient {
    private static boolean renderScreamAfterimages(
       Minecraft mc, AbstractClientPlayer p, MultiBufferSource buffers, Vec3 camPos, float partial, float a
    ) {
-      // Only start once the scream beat begins (a == 250), not during the lead-up.
-      float fade = Mth.clamp((a - 250.0F) / 4.0F, 0.0F, 1.0F) * Mth.clamp((286.0F - a) / 9.0F, 0.0F, 1.0F);
+      // Only start when the scream/Sandevistan activation beat begins (a == 260).
+      float fade = Mth.clamp((a - 260.0F) / 2.0F, 0.0F, 1.0F) * Mth.clamp((286.0F - a) / 9.0F, 0.0F, 1.0F);
       if (fade <= 0.01F) {
          return false;
       }
@@ -546,7 +560,7 @@ public final class MechShowdownClient {
       base.ownerEntityId = -20000 - p.getId();
 
       long ms = Util.getMillis();
-      float screamAge = a - 250.0F;
+      float screamAge = a - 260.0F;
       double[][] dirs = new double[][]{{1.0, 0.0}, {-1.0, 0.0}, {0.0, 1.0}, {0.0, -1.0}};
       // Head centre height of the standalone player model (0.9375 * (1.501 + 0.25)).
       double headCentre = 1.6416D;

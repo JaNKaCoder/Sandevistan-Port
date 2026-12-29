@@ -2,16 +2,25 @@ package com.smi7i.sandevistan.client;
 
 import com.smi7i.sandevistan.ModSounds;
 import com.smi7i.sandevistan.SandevistanManager;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
+import javax.sound.sampled.AudioFormat;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.Disconnect;
+import net.fabricmc.fabric.api.client.sound.v1.FabricSoundInstance;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance.Attenuation;
+import net.minecraft.client.sounds.AudioStream;
+import net.minecraft.client.sounds.SoundBufferLibrary;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -140,7 +149,12 @@ public final class SandevistanSounds {
    }
 
    public static void play(Minecraft mc, SoundEvent event, float volume) {
-      mc.getSoundManager().play(new SandevistanSounds.ImplantSound(event, volume, false, null));
+      play(mc, event, volume, 0.0);
+   }
+
+   /** Plays a sound starting at {@code offsetSeconds} (used to resume cutscene audio after rejoining). */
+   public static void play(Minecraft mc, SoundEvent event, float volume, double offsetSeconds) {
+      mc.getSoundManager().play(new SandevistanSounds.ImplantSound(event, volume, false, null, offsetSeconds));
    }
 
    private static final class ChargeSound extends AbstractTickableSoundInstance {
@@ -180,15 +194,21 @@ public final class SandevistanSounds {
       }
    }
 
-   private static final class ImplantSound extends AbstractTickableSoundInstance {
+   private static final class ImplantSound extends AbstractTickableSoundInstance implements FabricSoundInstance {
       private final float targetVolume;
       private final BooleanSupplier keepPlaying;
+      private final double startOffsetSeconds;
       private boolean fadingOut;
 
       ImplantSound(SoundEvent event, float volume, boolean loop, BooleanSupplier keepPlaying) {
+         this(event, volume, loop, keepPlaying, 0.0);
+      }
+
+      ImplantSound(SoundEvent event, float volume, boolean loop, BooleanSupplier keepPlaying, double startOffsetSeconds) {
          super(event, SoundSource.PLAYERS, RandomSource.create());
          this.targetVolume = volume;
          this.keepPlaying = keepPlaying;
+         this.startOffsetSeconds = startOffsetSeconds;
          this.looping = loop;
          this.delay = 0;
          this.relative = true;
@@ -201,6 +221,15 @@ public final class SandevistanSounds {
 
       boolean fadingOut() {
          return this.fadingOut;
+      }
+
+      @Override
+      public CompletableFuture<AudioStream> getAudioStream(SoundBufferLibrary loader, ResourceLocation id, boolean repeatInstantly) {
+         CompletableFuture<AudioStream> stream = loader.getStream(id, repeatInstantly);
+         if (this.startOffsetSeconds <= 0.01) {
+            return stream;
+         }
+         return stream.thenApply(s -> new OffsetAudioStream(s, this.startOffsetSeconds));
       }
 
       public void tick() {
@@ -216,6 +245,72 @@ public final class SandevistanSounds {
                }
             }
          }
+      }
+   }
+
+   /**
+    * Wraps a decoded stream and drops the first N PCM bytes so a streamed sound can resume at the
+    * current cutscene position instead of restarting from the beginning.
+    */
+   private static final class OffsetAudioStream implements AudioStream {
+      private final AudioStream delegate;
+      private final AudioFormat format;
+      private long skipBytes;
+      private ByteBuffer pending;
+      private boolean ended;
+
+      OffsetAudioStream(AudioStream delegate, double offsetSeconds) {
+         this.delegate = delegate;
+         this.format = delegate.getFormat();
+         AudioFormat f = this.format;
+         long frames = Math.round(Math.max(0.0, offsetSeconds) * f.getFrameRate());
+         this.skipBytes = frames * Math.max(1, f.getFrameSize());
+      }
+
+      @Override
+      public AudioFormat getFormat() {
+         return this.format;
+      }
+
+      @Override
+      public ByteBuffer read(int size) throws IOException {
+         ByteBuffer out = ByteBuffer.allocateDirect(size).order(ByteOrder.LITTLE_ENDIAN);
+         while (out.position() < size) {
+            if (this.pending != null && this.pending.hasRemaining()) {
+               int n = Math.min(this.pending.remaining(), size - out.position());
+               byte[] tmp = new byte[n];
+               this.pending.get(tmp);
+               out.put(tmp);
+               if (!this.pending.hasRemaining()) {
+                  this.pending = null;
+               }
+               continue;
+            }
+            if (this.ended) {
+               break;
+            }
+            int request = this.skipBytes > 0 ? (int)Math.min(this.skipBytes, 16384L) : Math.min(size, 16384);
+            ByteBuffer chunk = this.delegate.read(Math.max(2, request));
+            if (chunk == null || !chunk.hasRemaining()) {
+               this.ended = true;
+               break;
+            }
+            if (this.skipBytes > 0) {
+               int toSkip = (int)Math.min(this.skipBytes, chunk.remaining());
+               chunk.position(chunk.position() + toSkip);
+               this.skipBytes -= toSkip;
+            }
+            if (chunk.hasRemaining()) {
+               this.pending = chunk.slice();
+            }
+         }
+         out.flip();
+         return out;
+      }
+
+      @Override
+      public void close() throws IOException {
+         this.delegate.close();
       }
    }
 
