@@ -57,6 +57,14 @@ public class AfterimageRenderState {
     public boolean david;
     public int ownerEntityId = -1;
     public boolean allowWithoutSandevistan = false;
+    /** Render scale multiplier (used by showdown scream afterimages). */
+    public float scale = 1.0F;
+    /** When non-negative, overrides the configured palette colour (0xRRGGBB). */
+    public int forcedRgb = -1;
+    /** Scream echo: draw only the pilot head (no body, arms or legs). */
+    public boolean headOnly;
+    /** Showdown clone: tint the brightened exoskeleton silhouette instead of the dark shell texture. */
+    public boolean brightMech;
     /** Worn exoskeleton snapshot; null for a pilot without a suit. */
     public MechWornRenderer.GhostPose mechGhost;
 }

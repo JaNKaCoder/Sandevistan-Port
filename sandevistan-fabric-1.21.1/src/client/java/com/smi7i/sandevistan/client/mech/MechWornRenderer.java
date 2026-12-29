@@ -14,6 +14,7 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import com.smi7i.sandevistan.shim.SubmitNodeCollector;
 import com.smi7i.sandevistan.shim.RenderTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -31,6 +32,9 @@ import net.minecraft.world.phys.Vec3;
 public final class MechWornRenderer {
     private static boolean installed;
     private static final Map<Integer, Float> PREV_ATTACK = new HashMap<>();
+    /** Brightened luminance copy of the shell texture, used to make silhouette clones readable. */
+    public static final ResourceLocation AFTERIMAGE_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath("sandevistan", "textures/entity/mech_suit_afterimage.png");
     /** 1.21.1 PlayerRenderer.scale value that the original 26.2 layer inherited from AvatarRenderer. */
     public static final float PLAYER_RENDER_SCALE = 0.9375F;
 
@@ -217,15 +221,23 @@ public final class MechWornRenderer {
      * the player base transform up to (and including) the 0.9375 player scale.
      */
     public static void submitGhost(PoseStack poseStack, GhostPose ghost, MultiBufferSource buffers, int color) {
+        submitGhost(poseStack, ghost, buffers, color, false);
+    }
+
+    /**
+     * @param bright use the brightened silhouette texture. The real shell texture is very dark
+     *               (its RGB is ~22,24,48), so a tinted copy of it is almost black and the pilot
+     *               model appears to float without its cyber-skeleton. Showdown clones need a
+     *               clearly readable green exoskeleton silhouette, so they use the bright copy.
+     */
+    public static void submitGhost(PoseStack poseStack, GhostPose ghost, MultiBufferSource buffers,
+                                   int color, boolean bright) {
         SubmitNodeCollector collector = new SubmitNodeCollector(buffers);
         poseStack.pushPose();
         poseStack.scale(-1.0F, -1.0F, 1.0F);
         poseStack.scale(0.0625F, 0.0625F, 0.0625F);
-        // Use the same shell texture as the original 26.2 MechWornLayer so the afterimage tint is
-        // multiplied into the real mech texture (matching the pilot ghost); the brightened
-        // grayscale copy turned the huge mech ghosts into flat neon blobs with random hues.
         MechModel.get().submit(ghost.pose, poseStack, collector, 15728880,
-                RenderTypes.entityTranslucentEmissive(MechModel.TEXTURE), color);
+                RenderTypes.entityTranslucentEmissive(bright ? AFTERIMAGE_TEXTURE : MechModel.TEXTURE), color);
         poseStack.popPose();
     }
 

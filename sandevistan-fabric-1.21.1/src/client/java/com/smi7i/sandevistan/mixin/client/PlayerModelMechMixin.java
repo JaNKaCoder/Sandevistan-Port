@@ -22,6 +22,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(PlayerModel.class)
 public abstract class PlayerModelMechMixin {
+    @org.spongepowered.asm.mixin.Shadow
+    @org.spongepowered.asm.mixin.Final
+    private net.minecraft.client.model.geom.ModelPart cloak;
+
     @Inject(method = "setupAnim", at = @At("HEAD"))
     private void sandevistan$resetAndFreezeSwim(LivingEntity entity, float limbSwing, float limbSwingAmount,
                                                 float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci) {
@@ -78,6 +82,15 @@ public abstract class PlayerModelMechMixin {
             }
 
             if (ghost == null) {
+                float showdownAge = MechShowdownClient.age(player, 0.0F);
+                if (showdownAge >= 242.0F && showdownAge < 300.0F) {
+                    // Scream beat: the pilot snaps their head upward as the Sandevistan fires.
+                    float snap = Mth.clamp((showdownAge - 242.0F) / 5.0F, 0.0F, 1.0F);
+                    snap = snap * snap * (3.0F - 2.0F * snap);
+                    float shout = -1.12F + 0.05F * Mth.sin(ageInTicks * 19.0F);
+                    self.head.xRot = Mth.lerp(snap, self.head.xRot, shout);
+                    self.head.zRot += 0.07F * Mth.sin(ageInTicks * 13.0F) * snap;
+                }
                 if (MechShowdownClient.running(player)) {
                     self.head.xRot -= 0.28F;
                 }
@@ -102,6 +115,25 @@ public abstract class PlayerModelMechMixin {
                     self.body.xRot = Mth.lerp(slump, self.body.xRot, 0.25F);
                 }
             }
+        }
+        // Scream afterimages: floating copies of the pilot's head snapped back mid-shout.
+        if (ghost != null && ghost.headOnly) {
+            self.body.visible = false;
+            self.jacket.visible = false;
+            self.leftArm.visible = false;
+            self.rightArm.visible = false;
+            self.leftLeg.visible = false;
+            self.rightLeg.visible = false;
+            self.leftSleeve.visible = false;
+            self.rightSleeve.visible = false;
+            self.leftPants.visible = false;
+            self.rightPants.visible = false;
+            this.cloak.visible = false;
+            self.head.visible = true;
+            self.hat.visible = true;
+            self.head.xRot = -0.98F + 0.09F * Mth.sin(ageInTicks * 15.0F);
+            self.head.yRot = 0.06F * Mth.sin(ageInTicks * 9.0F);
+            self.head.zRot = 0.07F * Mth.sin(ageInTicks * 11.0F + 1.3F);
         }
         // Boarding grab animation runs while the player is still outside the suit (MECH is not set
         // yet), exactly like the original BOARD_TIME state data applied unconditionally after the

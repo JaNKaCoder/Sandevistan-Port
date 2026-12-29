@@ -256,7 +256,7 @@ public class SandevistanAfterimages {
             float fade = progress <= 0.6F ? 1.0F : 1.0F - (progress - 0.6F) / 0.39999998F;
             float alpha = startAlpha * fade * fade * (3.0F - 2.0F * fade) * nearCameraFade(state, camPos);
             if (!(alpha <= 0.01F)) {
-               int rgb = palette.rgbFor(state);
+               int rgb = state.forcedRgb >= 0 ? state.forcedRgb : palette.rgbFor(state);
                state.afterimageColor = (Mth.clamp((int)(alpha * 255.0F), 0, 255) << 24) | rgb;
                renderGhost(mc, buffers, camPos, state, partial, state.afterimageColor);
                drewGhost = true;
@@ -384,23 +384,27 @@ public class SandevistanAfterimages {
       dummy.setSharedFlagOnFire(false);
       dummy.afterimageColor = argb;
       dummy.mechGhost = state.mechGhost;
+      dummy.headOnly = state.headOnly;
       if (state.mechGhost != null) {
          PoseStack suitPose = new PoseStack();
          suitPose.translate(state.x - camPos.x, state.y - camPos.y, state.z - camPos.z);
+         suitPose.scale(state.scale, state.scale, state.scale);
          suitPose.mulPose(Axis.YP.rotationDegrees(180.0F - state.mechGhost.bodyYaw()));
          suitPose.scale(-1.0F, -1.0F, 1.0F);
          suitPose.scale(MechWornRenderer.PLAYER_RENDER_SCALE, MechWornRenderer.PLAYER_RENDER_SCALE, MechWornRenderer.PLAYER_RENDER_SCALE);
-         MechWornRenderer.submitGhost(suitPose, state.mechGhost, buffers, argb);
+         MechWornRenderer.submitGhost(suitPose, state.mechGhost, buffers, argb, state.brightMech);
       }
       EntityRenderer<? super RemotePlayer> renderer = mc.getEntityRenderDispatcher().getRenderer(dummy);
       PoseStack pose = new PoseStack();
       pose.translate(state.x - camPos.x, state.y - camPos.y, state.z - camPos.z);
+      pose.scale(state.scale, state.scale, state.scale);
       currentGhostTint = argb;
       try {
          renderer.render(dummy, state.yRot, partial, pose, buffers, FULL_BRIGHT);
       } finally {
          currentGhostTint = -1;
          dummy.mechGhost = null;
+         dummy.headOnly = false;
          clearEquipment(dummy);
       }
    }
@@ -470,6 +474,8 @@ public class SandevistanAfterimages {
       public int afterimageColor = -1;
       /** Worn exoskeleton snapshot while this ghost renders a pilot inside the mech. */
       public MechWornRenderer.GhostPose mechGhost;
+      /** Scream afterimage: render the screaming head model only, without torso or limbs. */
+      public boolean headOnly;
       /** True while this clone renders the local first-person torso (normal opaque skin, head hidden). */
       public boolean firstPersonBody;
 

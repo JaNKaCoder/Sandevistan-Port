@@ -5,7 +5,6 @@ import com.smi7i.sandevistan.ModSounds;
 import com.smi7i.sandevistan.SandevistanManager;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Random;
 import java.util.UUID;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -19,6 +18,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 public final class MechShowdown {
    public static final int CUTSCENE = 300;
@@ -39,7 +39,6 @@ public final class MechShowdown {
    private static final int CLONE_DELAY = 6;
    private static final int CLONE_PASS = 9;
    private static final Map<UUID, MechShowdown.Clone[]> CLONES = new HashMap<>();
-   private static final Random RNG = new Random();
 
    private MechShowdown() {
    }
@@ -103,6 +102,11 @@ public final class MechShowdown {
       long a = age(player);
       if (a >= 0L) {
          player.fallDistance = 0.0F;
+         if (a == 260L) {
+            // The scream at the end of the cutscene activates the Sandevistan.
+            SandevistanManager.forceActive(player, 340);
+         }
+
          if (a == 300L) {
             SandevistanManager.forceActive(player, 300);
             Vec3 side = Vec3.directionFromRotation(0.0F, player.getYRot() + 90.0F);
@@ -118,6 +122,7 @@ public final class MechShowdown {
 
          if (a >= 300L && a < 600L) {
             contactHits(player);
+            tickClones(player);
          } else {
             CLONES.remove(player.getUUID());
          }
@@ -166,16 +171,6 @@ public final class MechShowdown {
             e.hurtMarked = true;
             MechManager.sound(level, e.position(), ModSounds.MECH_HIT1, 1.0F, 1.4F);
             MechManager.sound(level, e.position(), ModSounds.BOOM_PUNCH, 1.1F, 1.3F);
-            MechShowdown.Clone[] cl = CLONES.get(player.getUUID());
-            if (cl != null) {
-               for (int i = 0; i < cl.length; i++) {
-                  if (cl[i].strikeId < 0 || cl[i].struck) {
-                     cl[i].strikeId = e.getId();
-                     cl[i].delay = 2 + 6 * i;
-                     cl[i].struck = false;
-                  }
-               }
-            }
          }
       }
    }
@@ -185,69 +180,83 @@ public final class MechShowdown {
       if (cl != null) {
          ServerLevel level = (ServerLevel)player.level();
          Vec3 home = player.position();
+         Vec3 side = Vec3.directionFromRotation(0.0F, player.getYRot() + 90.0F);
+         Vec3 pvel = player.getDeltaMovement();
+         double playerSpeed = Math.sqrt(pvel.x * pvel.x + pvel.z * pvel.z);
+         // Clones shadow the pilot at just under the pilot's boosted speed instead of outpacing them.
+         double chaseSpeed = Mth.clamp(playerSpeed * 0.96, 0.16, CLONE_SPEED);
+         double followSpeed = Mth.clamp(playerSpeed * 0.93, 0.09, CLONE_SPEED);
          double[] data = new double[cl.length * 4];
 
          for (int i = 0; i < cl.length; i++) {
             MechShowdown.Clone c = cl[i];
-            Entity target = c.strikeId >= 0 ? level.getEntity(c.strikeId) : null;
-            if (c.strikeId >= 0 && (target == null || !target.isAlive())) {
-               c.strikeId = -1;
-               target = null;
+            if (c.hitCooldown > 0) {
+               c.hitCooldown--;
             }
 
-            if (target != null && c.delay > 0) {
-               c.delay--;
-               target = null;
+            LivingEntity target = null;
+            if (c.targetId >= 0) {
+               Entity existing = level.getEntity(c.targetId);
+               if (existing instanceof LivingEntity le
+                  && le != player
+                  && le.isAlive()
+                  && !le.isSpectator()
+                  && le.distanceToSqr(c.pos) <= 36.0 * 36.0) {
+                  target = le;
+               } else {
+                  c.targetId = -1;
+               }
             }
 
-            boolean passing = false;
+            if (target == null || --c.retarget <= 0) {
+               target = nearestTarget(level, player, c.pos);
+               c.targetId = target == null ? -1 : target.getId();
+               c.retarget = 10;
+            }
+
+            boolean chasing = target != null;
             Vec3 desired;
-            if (target != null && !c.struck) {
+            if (target != null) {
                Vec3 aim = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
-               if (c.pos.distanceTo(aim) < 1.9) {
-                  c.struck = true;
-                  c.pass = 9;
-                  if (target instanceof LivingEntity le) {
-                     le.hurt(player.damageSources().playerAttack(player), MechManager.quarter(le));
-                     Vec3 push = c.vel.lengthSqr() > 1.0E-4 ? c.vel.normalize() : Vec3.ZERO;
-                     le.push(push.x * 0.9, 0.35, push.z * 0.9);
-                     le.hurtMarked = true;
-                  }
-
+               if (c.hitCooldown <= 0 && c.pos.distanceTo(aim) < 1.9) {
+                  target.hurt(player.damageSources().playerAttack(player), MechManager.quarter(target));
+                  Vec3 push = c.vel.lengthSqr() > 1.0E-4 ? c.vel.normalize() : target.position().subtract(c.pos).normalize();
+                  target.push(push.x * 0.9, 0.35, push.z * 0.9);
+                  target.hurtMarked = true;
                   MechManager.sound(level, target.position(), ModSounds.MECH_HIT1, 1.0F, 1.5F);
+                  MechManager.sound(level, target.position(), ModSounds.BOOM_PUNCH, 0.9F, 1.35F);
+                  c.hitCooldown = 9;
+                  c.targetId = -1;
+                  c.retarget = 0;
                }
 
                desired = aim.subtract(c.pos);
-            } else if (c.struck && c.pass > 0) {
-               c.pass--;
-               passing = true;
-               desired = c.vel;
-               if (c.pass == 0) {
-                  c.strikeId = -1;
-               }
             } else {
-               if (c.goal == null || c.pos.distanceTo(c.goal) < 3.0 || c.goal.distanceTo(home) > 30.0) {
-                  double ang = RNG.nextDouble() * Math.PI * 2.0;
-                  double r = 6.0 + RNG.nextDouble() * 22.0;
-                  c.goal = home.add(Math.cos(ang) * r, 0.0, Math.sin(ang) * r);
+               // No mobs nearby: shadow the owner instead of wandering randomly.
+               Vec3 follow = home.add(side.scale(i == 0 ? 2.2 : -2.2));
+               desired = follow.subtract(c.pos);
+               if (desired.lengthSqr() < 0.25) {
+                  desired = Vec3.ZERO;
                }
-
-               if (c.pos.distanceTo(home) > 30.0) {
-                  c.goal = home;
-               }
-
-               desired = c.goal.subtract(c.pos);
             }
 
             desired = new Vec3(desired.x, 0.0, desired.z);
             if (desired.lengthSqr() > 1.0E-6) {
-               desired = desired.normalize().scale(0.3);
+               // Match the player's boosted running speed rather than outpacing the pilot.
+               desired = desired.normalize().scale(chasing ? chaseSpeed : followSpeed);
             }
 
-            c.vel = passing ? c.vel : c.vel.lerp(desired, 0.2);
+            c.vel = c.vel.lerp(desired, chasing ? 0.24 : 0.16);
             Vec3 next = c.pos.add(c.vel.x, 0.0, c.vel.z);
+            if (next.distanceToSqr(home) > 36.0 * 36.0) {
+               Vec3 pull = home.subtract(c.pos);
+               pull = pull.lengthSqr() > 1.0E-4 ? pull.normalize().scale(Math.max(followSpeed, 0.22)) : Vec3.ZERO;
+               c.vel = c.vel.lerp(pull, 0.5);
+               next = c.pos.add(c.vel.x, 0.0, c.vel.z);
+            }
+
             int gy = level.getHeight(Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(next.x), Mth.floor(next.z));
-            double y = c.pos.y + (gy + 0.0 - c.pos.y) * 0.5;
+            double y = Math.abs(gy - c.pos.y) > 3.0 ? gy : c.pos.y + (gy - c.pos.y) * 0.5;
             c.pos = new Vec3(next.x, y, next.z);
             data[i * 4] = c.pos.x;
             data[i * 4 + 1] = c.pos.y;
@@ -263,13 +272,33 @@ public final class MechShowdown {
       }
    }
 
+   @Nullable
+   private static LivingEntity nearestTarget(ServerLevel level, ServerPlayer owner, Vec3 from) {
+      double range = 30.0;
+      Vec3 center = from.add(0.0, 1.0, 0.0);
+      LivingEntity best = null;
+      double bestDistance = range * range;
+
+      for (LivingEntity candidate : level.getEntitiesOfClass(
+         LivingEntity.class,
+         owner.getBoundingBox().inflate(range, 8.0, range),
+         ex -> ex != owner && !(ex instanceof Player) && !(ex instanceof ArmorStand) && ex.isAlive() && !ex.isSpectator()
+      )) {
+         double distance = candidate.distanceToSqr(center);
+         if (distance <= bestDistance) {
+            bestDistance = distance;
+            best = candidate;
+         }
+      }
+
+      return best;
+   }
+
    private static final class Clone {
       Vec3 pos;
       Vec3 vel = Vec3.ZERO;
-      Vec3 goal;
-      int strikeId = -1;
-      int delay;
-      int pass;
-      boolean struck;
+      int targetId = -1;
+      int retarget;
+      int hitCooldown;
    }
 }

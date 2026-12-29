@@ -90,13 +90,11 @@ public final class MechShowdownClient {
    private static boolean cameraForced;
    private static final Map<Integer, ArrayDeque<Vec3>> TRAIL = new HashMap<>();
    private static final Random R = new Random();
-   private static final Map<Integer, MechShowdownClient.Ghost[]> GHOSTS = new HashMap<>();
-   private static final double GHOST_SPEED = 0.28;
-   private static final double GHOST_MIN_R = 3.0;
-   private static final double GHOST_MAX_R = 13.0;
+   private static final int SHOWDOWN_GREEN = 0x4CFFB0;
    private static boolean diedInShowdown;
    private static long genericStarted;
    private static final Map<Integer, double[][]> CLONES = new HashMap<>();
+   private static final Map<Long, Vec3> CLONE_TRAIL_LAST = new HashMap<>();
    public static boolean lastDeathShowdown = true;
    private static Vec3 stage;
    private static final double STAGE_Y = 1000.0;
@@ -141,52 +139,72 @@ public final class MechShowdownClient {
       return diedInShowdown;
    }
 
-   private static void tickGhosts(Minecraft mc, Player p) {
-      MechShowdownClient.Ghost[] gs = GHOSTS.computeIfAbsent(p.getId(), k -> {
-         MechShowdownClient.Ghost[] arr = new MechShowdownClient.Ghost[2];
+   private static void tickCloneTrails(Minecraft mc, Player p) {
+      double[][] st = CLONES.get(p.getId());
+      if (st == null || !(p instanceof AbstractClientPlayer acp) || st[1].length < 8) {
+         return;
+      }
 
-         for (int i = 0; i < 2; i++) {
-            arr[i] = new MechShowdownClient.Ghost();
-            Vec3 side = Vec3.directionFromRotation(0.0F, p.getYRot() + (i == 0 ? 90 : -90)).scale(2.5);
-            arr[i].pos = arr[i].prev = p.position().add(side);
-            arr[i].yaw = arr[i].prevYaw = p.getYRot();
-         }
+      long keyBase = (long)p.getId() * 4L;
 
-         return arr;
-      });
-      Vec3 home = p.position();
-
-      for (MechShowdownClient.Ghost g : gs) {
-         g.prev = g.pos;
-         g.prevYaw = g.yaw;
-         if (g.target == null || g.pos.distanceTo(g.target) < 1.2 || g.target.distanceTo(home) > 17.0) {
-            if (g.wait > 0) {
-               g.wait--;
-               g.vel = g.vel.scale(0.6);
-            } else {
-               double ang = R.nextDouble() * Math.PI * 2.0;
-               double r = 3.0 + R.nextDouble() * 10.0;
-               g.target = home.add(Math.cos(ang) * r, 0.0, Math.sin(ang) * r);
-               g.wait = R.nextInt(4) == 0 ? 8 + R.nextInt(20) : 0;
-            }
-         }
-
-         if (g.target != null) {
-            Vec3 d = new Vec3(g.target.x - g.pos.x, 0.0, g.target.z - g.pos.z);
-            if (d.lengthSqr() > 1.0E-4) {
-               g.vel = g.vel.lerp(d.normalize().scale(0.28), 0.15);
-            }
-         }
-
-         double nx = g.pos.x + g.vel.x;
-         double nz = g.pos.z + g.vel.z;
-         int gy = mc.level.getHeight(Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(nx), Mth.floor(nz));
-         double ny = Math.abs(gy - g.pos.y) > 3.0 ? gy : g.pos.y + (gy - g.pos.y) * 0.5;
-         g.pos = new Vec3(nx, ny, nz);
-         if (g.vel.lengthSqr() > 0.002) {
-            g.yaw = (float)Math.toDegrees(Math.atan2(-g.vel.x, g.vel.z));
+      for (int i = 0; i < 2; i++) {
+         int o = i * 4;
+         Vec3 pos = new Vec3(st[1][o], st[1][o + 1], st[1][o + 2]);
+         float yaw = (float)st[1][o + 3];
+         long key = keyBase + i;
+         Vec3 last = CLONE_TRAIL_LAST.get(key);
+         if (last == null || pos.distanceToSqr(last) >= 0.65 * 0.65) {
+            CLONE_TRAIL_LAST.put(key, pos);
+            AfterimageRenderState state = cloneRenderState(mc, acp, pos, yaw, 1.0F, 1.0F,
+                  Mth.hsvToRgb(0.39F, 0.78F, 1.0F));
+            state.ownerEntityId = -10000 - p.getId() * 4 - i;
+            SandevistanAfterimages.addExternal(state);
          }
       }
+   }
+
+   /**
+    * Builds a green cyber-skeleton clone state. The exoskeleton pose is captured unconditionally
+    * (not gated on the player's attachment) and re-oriented to the clone's facing direction; the
+    * bright silhouette texture keeps the suit readable instead of letting only the pilot show.
+    */
+   private static AfterimageRenderState cloneRenderState(Minecraft mc, AbstractClientPlayer source, Vec3 pos,
+                                                         float yaw, float partial, float scale, int forcedRgb) {
+      AfterimageRenderState state = SandevistanAfterimages.snapshot(mc, source, false);
+      MechWornRenderer.GhostPose pose = MechWornRenderer.captureGhost(source, partial);
+      state.mechGhost = new MechWornRenderer.GhostPose(pose.pose(), pose.climb(), yaw);
+      applyClonePose(state, yaw);
+      state.x = pos.x;
+      state.y = pos.y;
+      state.z = pos.z;
+      state.scale = scale;
+      state.david = true;
+      state.forcedRgb = forcedRgb;
+      state.brightMech = true;
+      state.headOnly = false;
+      return state;
+   }
+
+   private static void clearCloneTrail(Player p) {
+      long keyBase = (long)p.getId() * 4L;
+      CLONE_TRAIL_LAST.remove(keyBase);
+      CLONE_TRAIL_LAST.remove(keyBase + 1L);
+   }
+
+   private static void applyClonePose(AfterimageRenderState state, float yaw) {
+      state.yRot = yaw;
+      state.yRotO = yaw;
+      state.bodyRot = yaw;
+      state.bodyRotO = yaw;
+      state.headRot = yaw;
+      state.headRotO = yaw;
+      state.xRot = 0.0F;
+      state.xRotO = 0.0F;
+      state.swinging = false;
+      state.swingTime = 0;
+      state.attackAnim = 0.0F;
+      state.oAttackAnim = 0.0F;
+      state.scale = 1.0F;
    }
 
    public static void init() {
@@ -206,6 +224,7 @@ public final class MechShowdownClient {
          started = 0L;
          TRAIL.clear();
          CLONES.clear();
+         CLONE_TRAIL_LAST.clear();
       });
    }
 
@@ -275,9 +294,9 @@ public final class MechShowdownClient {
       if (player != null && mc.level != null) {
          for (Player p : mc.level.players()) {
             if (running(p)) {
-               tickGhosts(mc, p);
+               tickCloneTrails(mc, p);
             } else {
-               GHOSTS.remove(p.getId());
+               clearCloneTrail(p);
             }
          }
 
@@ -385,9 +404,9 @@ public final class MechShowdownClient {
    }
 
    /**
-    * Per-frame showdown ghosts: afterimages of running players and extra hallucination clones of
-    * other players. 1.21.1 has no render-state extraction list, so these are submitted through
-    * {@link SandevistanAfterimages#renderGhostState} from its world render pass.
+    * Per-frame showdown ghosts. During the scream the local player is multiplied into a green
+    * afterimage collage; during the run the two server-driven David clones are rendered in green
+    * (their trails are fed into the normal afterimage queue by {@link #tickCloneTrails}).
     */
    public static boolean renderGhosts(Minecraft mc, MultiBufferSource buffers, Vec3 camPos, float partial) {
       if (mc.level == null || mc.player == null) {
@@ -396,47 +415,114 @@ public final class MechShowdownClient {
       boolean drew = false;
       for (Player p : mc.level.players()) {
          float a = age(p, partial);
-         if (a < 0.0F) {
+         if (a < 0.0F || !(p instanceof AbstractClientPlayer acp)) {
             continue;
          }
-         if (a >= 300.0F && a < 600.0F && p instanceof AbstractClientPlayer acp) {
-            MechShowdownClient.Ghost[] gs = GHOSTS.get(p.getId());
-            for (int i = 0; gs != null && i < gs.length; i++) {
-               MechShowdownClient.Ghost gh = gs[i];
-               Vec3 gp = gh.prev.lerp(gh.pos, partial);
-               AfterimageRenderState g = SandevistanAfterimages.snapshot(mc, acp, false);
-               g.x = gp.x;
-               g.y = gp.y;
-               g.z = gp.z;
-               float yaw = Mth.rotLerp(partial, gh.prevYaw, gh.yaw);
-               g.bodyRot = yaw;
-               g.bodyRotO = yaw;
-               g.yRot = 0.0F;
-               g.yRotO = 0.0F;
-               g.headRot = yaw;
-               g.headRotO = yaw;
-               g.xRot = 0.0F;
-               g.xRotO = 0.0F;
-               float hue = ((p.tickCount + partial) * 0.006F + i * 0.5F) % 1.0F;
-               int color = ARGB.color(0.32F, Mth.hsvToRgb(hue, 0.85F, 1.0F));
-               SandevistanAfterimages.renderGhostState(mc, buffers, camPos, g, partial, color);
-               drew = true;
-            }
-         } else if (p != mc.player && p instanceof AbstractClientPlayer acp && R.nextFloat() < 0.55F) {
-            int copies = 1 + R.nextInt(2);
-            for (int i = 0; i < copies; i++) {
-               AfterimageRenderState g = SandevistanAfterimages.snapshot(mc, acp, false);
-               Vec3 pos = p.getPosition(partial);
-               g.x = pos.x + (R.nextDouble() - 0.5) * 0.4;
-               g.y = pos.y + (R.nextDouble() - 0.5) * 0.15;
-               g.z = pos.z + (R.nextDouble() - 0.5) * 0.4;
-               int color = ARGB.color(0.35F + R.nextFloat() * 0.35F, R.nextBoolean() ? 16719936 : 3203327);
-               SandevistanAfterimages.renderGhostState(mc, buffers, camPos, g, partial, color);
+
+         if (p == mc.player && a >= 246.0F && a < 290.0F) {
+            drew |= renderScreamAfterimages(mc, acp, buffers, camPos, partial, a);
+         }
+
+         if (a >= 300.0F && a < 600.0F && CLONES.containsKey(p.getId())) {
+            for (int i = 0; i < 2; i++) {
+               Vec3 cp = clonePos(p, i, partial);
+               if (cp == null) {
+                  continue;
+               }
+
+               float yaw = cloneYaw(p, i, partial);
+               int rgb = Mth.hsvToRgb(0.385F + i * 0.015F, 0.72F, 1.0F);
+               float pulse = 0.84F + 0.1F * Mth.sin((p.tickCount + partial) * 0.75F + i * 1.9F);
+               AfterimageRenderState g = cloneRenderState(mc, acp, cp, yaw, partial, 1.0F, rgb);
+               g.ownerEntityId = -10000 - p.getId() * 4 - i;
+               SandevistanAfterimages.renderGhostState(mc, buffers, camPos, g, partial, ARGB.color(pulse, rgb));
                drew = true;
             }
          }
       }
       return drew;
+   }
+
+   /**
+    * Cyberpsychosis scream visualization: floating green afterimages of the pilot's screaming
+    * head radiate outwards in four directions (right, left, up, down), echoing the anime's
+    * green head collage. They expand from the face as the scream begins and fade with the beat.
+    */
+   private static boolean renderScreamAfterimages(
+      Minecraft mc, AbstractClientPlayer p, MultiBufferSource buffers, Vec3 camPos, float partial, float a
+   ) {
+      float fade = Mth.clamp((a - 246.0F) / 5.0F, 0.0F, 1.0F) * Mth.clamp((286.0F - a) / 9.0F, 0.0F, 1.0F);
+      if (fade <= 0.01F) {
+         return false;
+      }
+
+      // Anchor the collage on the cutscene camera target (the screaming pilot's head).
+      Vec3 focus = p.getEyePosition(partial).add(0.0, -0.05, 0.0);
+      Vec3 toFocus = focus.subtract(camPos);
+      double distance = toFocus.length();
+      if (distance < 0.1) {
+         return false;
+      }
+
+      Vec3 fwd = toFocus.scale(1.0 / distance);
+      Vec3 right = fwd.cross(new Vec3(0.0, 1.0, 0.0));
+      if (right.lengthSqr() < 1.0E-5) {
+         right = new Vec3(1.0, 0.0, 0.0);
+      }
+      right = right.normalize();
+      Vec3 up = right.cross(fwd).normalize();
+
+      AfterimageRenderState base = SandevistanAfterimages.snapshot(mc, p, false);
+      base.mechGhost = null;
+      base.headOnly = true;
+      base.david = true;
+      base.brightMech = false;
+      base.ownerEntityId = -20000 - p.getId();
+
+      long ms = Util.getMillis();
+      float screamAge = a - 246.0F;
+      float expand = 0.55F + 0.45F * smooth01(Mth.clamp(screamAge / 14.0F, 0.0F, 1.0F));
+      double[][] dirs = new double[][]{{1.0, 0.0}, {-1.0, 0.0}, {0.0, 1.0}, {0.0, -1.0}};
+      // Head centre height of the standalone player model (0.9375 * (1.501 + 0.25)).
+      double headCentre = 1.6416D;
+
+      for (int layer = 3; layer >= 0; layer--) {
+         float spread = (0.30F + layer * 0.16F) * expand;
+         float scale = 1.10F + layer * 0.12F;
+         float alpha = (0.58F - layer * 0.11F) * fade;
+         // Pull the echoes slightly toward the camera so the exoskeleton chest does not hide
+         // the lower echoes; translucent blending keeps the main screaming face readable.
+         double behind = -(0.10 + layer * 0.07);
+
+         for (int d = 0; d < 4; d++) {
+            float wobble = Mth.sin(ms * 0.012F + d * 1.9F + layer * 0.7F) * 0.018F;
+            double off = (spread + wobble) * distance;
+            double sx = dirs[d][0] * off;
+            double sy = dirs[d][1] * off;
+            if (d >= 2) {
+               // Slightly splay the vertical echoes sideways so the collage is not a rigid cross.
+               sx += (d == 2 ? 1.0 : -1.0) * (0.035 + layer * 0.015) * distance * expand;
+            }
+
+            Vec3 at = focus.add(right.scale(sx)).add(up.scale(sy)).add(fwd.scale(behind));
+            float yaw = (float)Math.toDegrees(Math.atan2(at.x - camPos.x, camPos.z - at.z));
+            applyClonePose(base, yaw);
+            base.xRot = -35.0F;
+            base.xRotO = -35.0F;
+            base.headRot = yaw;
+            base.headRotO = yaw;
+            base.scale = scale;
+            base.x = at.x;
+            base.y = at.y - headCentre * scale;
+            base.z = at.z;
+            base.tickCount = p.tickCount + d * 5 + layer * 9;
+            float flicker = 0.82F + 0.18F * Mth.sin(ms * 0.021F + d * 2.3F + layer * 1.1F);
+            int rgb = Mth.hsvToRgb(0.385F + layer * 0.012F + d * 0.004F, 0.78F, 1.0F);
+            SandevistanAfterimages.renderGhostState(mc, buffers, camPos, base, partial, ARGB.color(alpha * flicker, rgb));
+         }
+      }
+
+      return true;
    }
 
 
@@ -638,16 +724,20 @@ public final class MechShowdownClient {
          g.fill(0, 0, w, h, ARGB.color(0.5F * (1.0F - k), 12582912));
          vignette(g, w, h, 0.75F);
       } else if (a < 260.0F) {
-         vignette(g, w, h, 0.65F);
-         tearBars(g, w, h, ms, 16777215, 0.25F);
+         float scream = Mth.clamp((a - 246.0F) / 12.0F, 0.0F, 1.0F);
+         g.fill(0, 0, w, h, ARGB.color(0.16F * scream, 0x16D98A));
+         vignette(g, w, h, 0.42F);
+         tearBars(g, w, h, ms, 16777215, 0.08F);
       } else if (a < 280.0F) {
-         g.fill(0, 0, w, h, ARGB.color(0.12F, 1097856));
-         vignette(g, w, h, 0.55F);
+         float k = Mth.clamp((280.0F - a) / 16.0F, 0.0F, 1.0F);
+         g.fill(0, 0, w, h, ARGB.color(0.10F + 0.10F * k, 0x16D98A));
+         vignette(g, w, h, 0.38F);
       } else if (a < 290.0F) {
-         g.fill(0, 0, w, h, -16777216);
+         g.fill(0, 0, w, h, ARGB.color(0.35F, 0x04120B));
+         vignette(g, w, h, 0.5F);
       } else {
          float k = (a - 290.0F) / 10.0F;
-         g.fill(0, 0, w, h, ARGB.color(0.9F * (1.0F - k), 0));
+         g.fill(0, 0, w, h, ARGB.color(0.55F * (1.0F - k), 0));
          speedLines(g, w, h, a, k);
       }
    }
@@ -761,7 +851,9 @@ public final class MechShowdownClient {
       if (hasStage() && mc.player != null) {
          float phase = age(mc.player, partial);
          if (phase >= 260.0F) {
-            submitBurst(collector, camera, partial, phase);
+            // The scream activates the Sandevistan: the standard particle burst is replaced by
+            // the green afterimage collage rendered from SandevistanAfterimages.renderGhosts.
+            return;
          } else {
             Vec3 o = stageOrigin(mc.player);
             Vec3 cam = camera.pos;
@@ -1805,13 +1897,4 @@ public final class MechShowdownClient {
       return ((h ^ h >>> 16) & 65535) / 65535.0;
    }
 
-   private static final class Ghost {
-      Vec3 pos;
-      Vec3 prev;
-      Vec3 target;
-      Vec3 vel = Vec3.ZERO;
-      float yaw;
-      float prevYaw;
-      int wait;
-   }
 }
